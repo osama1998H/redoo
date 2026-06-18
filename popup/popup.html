@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { width: 270px; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #14171f; color: #fff; }
+  .wrap { padding: 16px; }
+  h1 { font-size: 14px; margin: 0 0 4px; display: flex; gap: 8px; align-items: center; }
+  p { font-size: 12px; color: #9aa3b5; margin: 0 0 4px; line-height: 1.45; }
+  button { width: 100%; padding: 10px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 8px; color: #fff; }
+  button:hover { filter: brightness(1.12); }
+  button:disabled { opacity: .45; cursor: default; }
+  #start { background: #e53935; }
+  #stopExport { background: #4f8cff; }
+  #discard { background: #2a3040; }
+  .hidden { display: none; }
+  .rec-dot { width: 9px; height: 9px; background: #e53935; border-radius: 50%; display: inline-block; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  #status { font-size: 11px; color: #e6a23c; margin-top: 8px; }
+  .hint { font-size: 11px; color: #5c6678; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="idleView" class="hidden">
+    <h1>Redoo</h1>
+    <p>Record your click path, annotate steps, and export JSON for your AI agent.</p>
+    <button id="start">&#9679; Start recording</button>
+    <div id="status"></div>
+    <div class="hint">Shortcut: &#8984;&#8679;9 starts and stops recording.</div>
+  </div>
+  <div id="recView" class="hidden">
+    <h1><span class="rec-dot"></span> Recording&hellip;</h1>
+    <p id="recInfo"></p>
+    <button id="stopExport">Stop &amp; export</button>
+    <button id="discard">Discard recording</button>
+  </div>
+</div>
+<script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Redoo Test App</title>
+<style>
+  body { font-family: -apple-system, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; color: #222; }
+  nav { display: flex; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid #ddd; padding-bottom: 12px; }
+  nav a { text-decoration: none; color: #4f8cff; font-weight: 600; cursor: pointer; }
+  .page { display: none; }
+  .page.active { display: block; }
+  button { padding: 8px 16px; border: 1px solid #ccc; border-radius: 6px; background: #f5f5f5; cursor: pointer; margin: 4px; }
+  button.primary { background: #4f8cff; color: #fff; border-color: #4f8cff; }
+  input, select { padding: 8px; border: 1px solid #ccc; border-radius: 6px; margin: 4px; }
+  table { border-collapse: collapse; margin-top: 12px; }
+  td, th { border: 1px solid #ddd; padding: 8px 14px; }
+  #log { margin-top: 20px; padding: 10px; background: #f0f0f0; border-radius: 6px; font-size: 12px; min-height: 40px; white-space: pre-line; }
+</style>
+</head>
+<body>
+<h1>Redoo Test App</h1>
+<nav>
+  <a id="nav-home" onclick="go('home')">Home</a>
+  <a id="nav-orders" onclick="go('orders')">Orders (SPA)</a>
+  <a href="sample-page2.html" id="nav-page2">Page 2 (full navigation)</a>
+</nav>
+
+<div class="page active" id="page-home">
+  <h2>Home</h2>
+  <form onsubmit="event.preventDefault(); log('Searched: ' + document.getElementById('search').value)">
+    <input id="search" name="search" placeholder="Search… then press Enter">
+  </form>
+  <input type="password" id="secret" name="secret" placeholder="Password field (should be masked)">
+  <select id="category" name="category">
+    <option value="">Pick a category…</option>
+    <option value="bugs">Bugs</option>
+    <option value="features">Features</option>
+  </select>
+  <br>
+  <button class="primary" data-testid="save-button" onclick="log('Saved!')">Save</button>
+  <button id="broken-button" onclick="log('Clicked the broken button — nothing happens (the bug)')">Broken button</button>
+</div>
+
+<div class="page" id="page-orders">
+  <h2>Orders</h2>
+  <table>
+    <tr><th>Order</th><th></th></tr>
+    <tr><td>Order #41</td><td><button onclick="log('Deleted #41')">Delete</button></td></tr>
+    <tr><td>Order #42</td><td><button data-testid="delete-42" onclick="log('Tried to delete #42… row stays (the bug)')">Delete</button></td></tr>
+  </table>
+</div>
+
+<div id="log">Event log:</div>
+
+<script>
+  function go(page) {
+    document.querySelectorAll('.page').forEach((p) => p.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    history.pushState({}, '', '#' + page);  // SPA-style route change
+  }
+  function log(msg) {
+    document.getElementById('log').textContent += '\n' + msg;
+  }
+</script>
+</body>
+</html>
