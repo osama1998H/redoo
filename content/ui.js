@@ -101,45 +101,45 @@
   `;
 
   const MARKUP = `
-    <div class=”widget” id=”widget”>
-      <span class=”dot”></span>
-      <span class=”route-ic”>${ICONS.route}</span>
-      <span class=”count” id=”count”>0 steps</span>
-      <button class=”stop” id=”stopBtn” title=”Stop and export the recording”>${ICONS.stop}Stop</button>
+    <div class="widget" id="widget">
+      <span class="dot"></span>
+      <span class="route-ic">${ICONS.route}</span>
+      <span class="count" id="count">0 steps</span>
+      <button class="stop" id="stopBtn" title="Stop and export the recording">${ICONS.stop}Stop</button>
     </div>
-    <div class=”hover-box” id=”hoverBox”><span class=”hover-label” id=”hoverLabel”></span></div>
-    <div class=”flash-box” id=”flashBox”></div>
-    <div class=”chip” id=”chip”>${ICONS.message}Add note</div>
-    <div class=”popover” id=”popover”>
-      <textarea id=”noteText” placeholder=”Note for this step… e.g. “this button does nothing””></textarea>
-      <div class=”popover-actions”>
-        <button id=”noteCancel”>Cancel</button>
-        <button class=”save” id=”noteSave”>Save note</button>
+    <div class="hover-box" id="hoverBox"><span class="hover-label" id="hoverLabel"></span></div>
+    <div class="flash-box" id="flashBox"></div>
+    <div class="chip" id="chip">${ICONS.message}Add note</div>
+    <div class="popover" id="popover">
+      <textarea id="noteText" placeholder="Note for this step… e.g. this button does nothing"></textarea>
+      <div class="popover-actions">
+        <button id="noteCancel">Cancel</button>
+        <button class="save" id="noteSave">Save note</button>
       </div>
     </div>
-    <div class=”overlay” id=”overlay”>
-      <div class=”modal”>
-        <div class=”modal-head”>
-          <span class=”modal-logo”>${ICONS.route}</span>
+    <div class="overlay" id="overlay">
+      <div class="modal">
+        <div class="modal-head">
+          <span class="modal-logo">${ICONS.route}</span>
           <div>
-            <div class=”modal-title”>Export recording</div>
-            <div class=”modal-sub” id=”exportSubtitle”></div>
+            <div class="modal-title">Export recording</div>
+            <div class="modal-sub" id="exportSubtitle"></div>
           </div>
-          <button class=”modal-close” id=”closeBtn” aria-label=”Close”>${ICONS.x}</button>
+          <button class="modal-close" id="closeBtn" aria-label="Close">${ICONS.x}</button>
         </div>
-        <div class=”step-list” id=”stepList”></div>
-        <textarea id=”finalNote” placeholder=”What's wrong, and what should the agent fix?”></textarea>
-        <button class=”primary” id=”copyMdBtn”>${ICONS.copy}Copy Markdown</button>
-        <div class=”sec-row”>
-          <button class=”sec” id=”copyJsonBtn”>${ICONS.code}Copy JSON</button>
-          <button class=”sec” id=”downloadMdBtn”>${ICONS.download}.md</button>
-          <button class=”sec” id=”downloadJsonBtn”>${ICONS.download}.json</button>
+        <div class="step-list" id="stepList"></div>
+        <textarea id="finalNote" placeholder="What's wrong, and what should the agent fix?"></textarea>
+        <button class="primary" id="copyMdBtn">${ICONS.copy}Copy Markdown</button>
+        <div class="sec-row">
+          <button class="sec" id="copyJsonBtn">${ICONS.code}Copy JSON</button>
+          <button class="sec" id="downloadMdBtn">${ICONS.download}.md</button>
+          <button class="sec" id="downloadJsonBtn">${ICONS.download}.json</button>
         </div>
-        <div class=”modal-foot”>
-          <button class=”ghost” id=”resumeBtn”>${ICONS.play}Resume</button>
-          <button class=”danger” id=”finishBtn”>${ICONS.check}Finish</button>
+        <div class="modal-foot">
+          <button class="ghost" id="resumeBtn">${ICONS.play}Resume</button>
+          <button class="danger" id="finishBtn">${ICONS.check}Finish</button>
         </div>
-        <p class=”toast” id=”toast”></p>
+        <p class="toast" id="toast"></p>
       </div>
     </div>
   `;
