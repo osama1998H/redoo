@@ -3,37 +3,48 @@
 <head>
 <meta charset="utf-8">
 <style>
-  body { width: 270px; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #14171f; color: #fff; }
-  .wrap { padding: 16px; }
-  h1 { font-size: 14px; margin: 0 0 4px; display: flex; gap: 8px; align-items: center; }
-  p { font-size: 12px; color: #9aa3b5; margin: 0 0 4px; line-height: 1.45; }
-  button { width: 100%; padding: 10px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 8px; color: #fff; }
-  button:hover { filter: brightness(1.12); }
+  body { width: 272px; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #16181B; color: #ECECEE; }
+  .wrap { padding: 18px; }
+  .lock { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .tile { width: 30px; height: 30px; border-radius: 8px; background: #D9A23C; color: #2A1D05; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+  .name { font-size: 16px; font-weight: 500; }
+  p { font-size: 12px; color: #9A9CA1; margin: 0 0 16px; line-height: 1.5; }
+  .recline { display: flex; align-items: center; gap: 6px; }
+  .recline .ic { color: #D9A23C; font-size: 15px; display: inline-flex; }
+  button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 11px; border: none; border-radius: 9px; font-size: 13px; font-weight: 500; cursor: pointer; }
   button:disabled { opacity: .45; cursor: default; }
-  #start { background: #e53935; }
-  #stopExport { background: #4f8cff; }
-  #discard { background: #2a3040; }
+  .primary { background: #D9A23C; color: #2A1D05; }
+  .primary:hover:not(:disabled) { background: #E2AE4F; }
+  .danger { background: transparent; border: 1px solid rgba(240,87,78,0.34); color: #F2756D; margin-top: 9px; padding: 10px; }
+  .danger:hover { background: rgba(240,87,78,0.08); }
+  .head { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; }
+  .rec-dot { width: 10px; height: 10px; background: #F0574E; border-radius: 50%; animation: pulse 1.2s infinite; }
+  .rec-title { font-size: 15px; font-weight: 500; }
+  .ring { width: 11px; height: 11px; border-radius: 50%; border: 2.5px solid #2A1D05; }
+  .hint { font-size: 11px; color: #6E7177; text-align: center; margin-top: 12px; }
+  .status { font-size: 11px; color: #F2756D; margin-top: 10px; text-align: center; }
   .hidden { display: none; }
-  .rec-dot { width: 9px; height: 9px; background: #e53935; border-radius: 50%; display: inline-block; animation: pulse 1.2s infinite; }
+  svg { width: 1em; height: 1em; }
   @keyframes pulse { 50% { opacity: .3; } }
-  #status { font-size: 11px; color: #e6a23c; margin-top: 8px; }
-  .hint { font-size: 11px; color: #5c6678; margin-top: 10px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div id="idleView" class="hidden">
-    <h1>Redoo</h1>
-    <p>Record your click path, annotate steps, and export JSON for your AI agent.</p>
-    <button id="start">&#9679; Start recording</button>
-    <div id="status"></div>
-    <div class="hint">Shortcut: &#8984;&#8679;9 starts and stops recording.</div>
+    <div class="lock">
+      <span class="tile"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 11 13M13 11 17 7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="5.5" r="2"/></svg></span>
+      <span class="name">Redoo</span>
+    </div>
+    <p>Record a click path, annotate the steps, and export it for your AI agent.</p>
+    <button id="start" class="primary"><span class="ring"></span>Start recording</button>
+    <div id="status" class="status"></div>
+    <div class="hint">Shortcut · Ctrl + Shift + 9</div>
   </div>
   <div id="recView" class="hidden">
-    <h1><span class="rec-dot"></span> Recording&hellip;</h1>
-    <p id="recInfo"></p>
-    <button id="stopExport">Stop &amp; export</button>
-    <button id="discard">Discard recording</button>
+    <div class="head"><span class="rec-dot"></span><span class="rec-title">Recording&hellip;</span></div>
+    <p class="recline"><span class="ic"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 11 13M13 11 17 7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="5.5" r="2"/></svg></span><span id="recInfo"></span></p>
+    <button id="stopExport" class="primary"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M19 12V8l-5-5H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><path d="M15 18h6M18 15l3 3-3 3"/></svg>Stop &amp; export</button>
+    <button id="discard" class="danger"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/></svg>Discard recording</button>
   </div>
 </div>
 <script src="popup.js"></script>
