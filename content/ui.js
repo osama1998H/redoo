@@ -299,9 +299,11 @@
       await navigator.clipboard.writeText(text);
     } catch {
       // Insecure context (http://) — fall back to a hidden textarea.
+      // Must live in the light DOM: execCommand('copy') can't read a selection
+      // inside our closed shadow root.
       const ta = document.createElement('textarea');
       ta.value = text;
-      root.appendChild(ta);
+      document.body.appendChild(ta);
       ta.select();
       document.execCommand('copy');
       ta.remove();
