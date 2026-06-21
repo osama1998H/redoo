@@ -177,6 +177,13 @@
     while (wrap.firstChild) root.appendChild(wrap.firstChild);
     for (const el of root.querySelectorAll('[id]')) els[el.id] = el;
     bindEvents();
+    // Our UI lives in a shadow root, but keyboard events are composed: without
+    // this they bubble out to the host page and trigger its shortcuts or steal
+    // focus (e.g. while typing a note). Stop them at the host boundary — this
+    // only affects events from our own UI; page keystrokes never pass through here.
+    for (const type of ['keydown', 'keyup', 'keypress']) {
+      host.addEventListener(type, (e) => e.stopPropagation());
+    }
     document.documentElement.appendChild(host);
   }
 
