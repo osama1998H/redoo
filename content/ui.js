@@ -38,7 +38,7 @@
   const STYLE = `
     :host { all: initial; }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    svg { width: 1em; height: 1em; display: inline-block; vertical-align: -0.15em; flex: none; }
+    svg { width: 1.3em; height: 1.3em; display: inline-block; vertical-align: -0.22em; flex: none; }
     button { cursor: pointer; border: none; border-radius: 8px; font-size: 12px; font-weight: 500; padding: 8px 12px; background: #1E2024; color: #ECECEE; display: inline-flex; align-items: center; gap: 6px; }
     button:hover { background: #26282E; }
     textarea { width: 100%; background: #0F1113; color: #ECECEE; border: 1px solid rgba(255,255,255,0.11); border-radius: 9px; padding: 10px 11px; font-size: 12.5px; font-family: inherit; resize: vertical; min-height: 62px; outline: none; }
