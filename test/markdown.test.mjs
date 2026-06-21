@@ -66,3 +66,12 @@ test('falls back to a generic title when finalNote is empty', () => {
   const md = fromExport({ ...FIXTURE, finalNote: '' });
   assert.match(md, /^# Click-path recording on app\.example\.com$/m);
 });
+
+test('derives host and relative path from startUrl when app.origin is absent', () => {
+  const md = fromExport({
+    ...FIXTURE,
+    app: { title: 'Orders', viewport: { w: 1440, h: 900 } },
+  });
+  assert.match(md, /^\*\*App:\*\* app\.example\.com · 1440×900 · 2026-06-11$/m);
+  assert.match(md, /^1\. \*\*Go to\*\* \/orders$/m);
+});
