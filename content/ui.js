@@ -284,7 +284,7 @@
     chipStepIndex = stepIndex;
     const left = Math.min(Math.max(rect.left, 8), window.innerWidth - 130);
     const top = rect.top > 44 ? rect.top - 38 : rect.bottom + 8;
-    Object.assign(els.chip.style, { display: 'block', left: `${left}px`, top: `${top}px` });
+    Object.assign(els.chip.style, { display: 'flex', left: `${left}px`, top: `${top}px` });
     clearTimeout(chipTimer);
     chipTimer = setTimeout(hideChip, 4000);
   }
@@ -380,12 +380,14 @@
 
   async function exportJSON() {
     const resp = await send({ type: 'GET_EXPORT_DATA', finalNote: els.finalNote.value.trim() });
-    return JSON.stringify(resp.data, null, 2);
+    const data = (resp && resp.data) || { steps: [], app: {} };
+    return JSON.stringify(data, null, 2);
   }
 
   async function exportMarkdown() {
     const resp = await send({ type: 'GET_EXPORT_DATA', finalNote: els.finalNote.value.trim() });
-    return window.RedooMarkdown.fromExport(resp.data);
+    const data = (resp && resp.data) || { steps: [], app: {} };
+    return window.RedooMarkdown.fromExport(data);
   }
 
   function toast(text) {
