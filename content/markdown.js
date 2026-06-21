@@ -72,6 +72,28 @@
     return out;
   }
 
+  function describeStep(step, origin) {
+    switch (step.action) {
+      case 'navigation': {
+        const verb =
+          step.trigger === 'reload' ? 'Reload' : step.trigger === 'spa' ? 'Navigate to' : 'Go to';
+        return `${verb} ${displayPath(step.url, origin)}`;
+      }
+      case 'input': {
+        const value = step.value == null ? '' : String(step.value);
+        return `Type "${value}" into ${step.selector}`;
+      }
+      case 'keypress':
+        return `Press ${step.key}`;
+      case 'click': {
+        const label = clickLabel(step);
+        return label ? `Click "${label}"` : `Click ${step.selector}`;
+      }
+      default:
+        return step.action;
+    }
+  }
+
   function fromExport(data) {
     const lines = [];
     const app = data.app || {};
@@ -125,6 +147,6 @@
     return lines.join('\n') + '\n';
   }
 
-  if (typeof window !== 'undefined') window.RedooMarkdown = { fromExport };
-  if (typeof module !== 'undefined' && module.exports) module.exports = { fromExport };
+  if (typeof window !== 'undefined') window.RedooMarkdown = { fromExport, describeStep };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { fromExport, describeStep };
 })();

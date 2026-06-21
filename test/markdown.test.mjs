@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import markdown from '../content/markdown.js';
 
-const { fromExport } = markdown;
+const { fromExport, describeStep } = markdown;
 
 const FIXTURE = {
   tool: 'redoo-recorder',
@@ -74,4 +74,11 @@ test('derives host and relative path from startUrl when app.origin is absent', (
   });
   assert.match(md, /^\*\*App:\*\* app\.example\.com · 1440×900 · 2026-06-11$/m);
   assert.match(md, /^1\. \*\*Go to\*\* \/orders$/m);
+});
+
+test('describeStep gives a plain label per action type', () => {
+  assert.equal(describeStep(FIXTURE.steps[0], 'https://app.example.com'), 'Go to /orders');
+  assert.equal(describeStep(FIXTURE.steps[1]), 'Type "***" into input[name="pwd"]');
+  assert.equal(describeStep(FIXTURE.steps[2]), 'Press Enter');
+  assert.equal(describeStep(FIXTURE.steps[3], 'https://app.example.com'), 'Click "Delete"');
 });
