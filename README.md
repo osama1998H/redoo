@@ -21,7 +21,8 @@ as JSON you can paste into an AI agent to reproduce a bug.
      attach a comment to that step (e.g. *"this button does nothing"*).
 3. Click **Stop** on the widget (or **⌘⇧9** again, or "Stop & export" in the popup).
 4. Write a final note describing what's wrong and what the agent should fix, then
-   **Copy JSON** and paste it into your AI agent, or **Download .json**.
+   **Copy MD** (a readable Markdown version) or **Copy JSON** and paste it into your
+   AI agent — or **Download .md** / **.json**.
 5. Hit **Finish** to clear the recording (or **Resume** to keep going).
 
 ## What gets recorded
@@ -62,6 +63,29 @@ service worker, not the page.
 }
 ```
 
+## Markdown output
+
+Alongside JSON, the export panel can produce a single self-contained Markdown
+document — readable by a person and complete enough for an AI agent to replay
+without the JSON. Use **Copy MD** or **Download .md**.
+
+```markdown
+# Bug: delete button doesn't remove the row
+
+Clicking Delete flashes green but the order stays in the table.
+
+**App:** app.example.com · 1440×900 · 2026-06-11
+
+## Steps to reproduce
+
+1. **Go to** /orders
+2. **Type** "widget" into `input[name="search"]`
+3. **Press Enter**
+4. **Click** "Delete" — `[data-testid="delete-42"]`
+   - fallback: `#orders > tr:nth-of-type(2) button`
+   > 💬 this button doesn't remove the row
+```
+
 ## Testing locally
 
 `test/sample-app.html` is a small fake app with buttons, a form, a password
@@ -79,6 +103,7 @@ then record a session at `http://localhost:8765/test/sample-app.html`.
 manifest.json          MV3 manifest
 background.js          recording state machine + navigation tracking (service worker)
 content/selector.js    selector generation (data-testid → stable id → attributes → CSS path)
+content/markdown.js    export → Markdown rendering (pure; also used by the Node test)
 content/ui.js          shadow-DOM widget, hover highlight, note chips, export panel
 content/recorder.js    capture-phase event listeners + messaging
 popup/                 toolbar popup (start/stop)
