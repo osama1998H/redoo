@@ -29,7 +29,7 @@ async function saveState() {
 
 function setBadge(on) {
   chrome.action.setBadgeText({ text: on ? 'REC' : '' });
-  if (on) chrome.action.setBadgeBackgroundColor({ color: '#e53935' });
+  if (on) chrome.action.setBadgeBackgroundColor({ color: '#F0574E' });
 }
 
 function isRecordablePage(url) {
