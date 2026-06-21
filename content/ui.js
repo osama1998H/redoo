@@ -21,7 +21,7 @@
   const SVG = (inner) =>
     `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
   const ICONS = {
-    route: SVG('<path d="M7 17 11 13M13 11 17 7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="5.5" r="2"/>'),
+    route: SVG('<circle cx="6" cy="18.5" r="2.1" fill="currentColor" stroke="none"/><circle cx="18" cy="5.5" r="2.1" fill="currentColor" stroke="none"/><path d="M8 18.5h4.5a3.5 3.5 0 0 0 0-7h-1a3.5 3.5 0 0 1 0-7h4.5"/>'),
     stop: SVG('<rect x="6" y="6" width="12" height="12" rx="2"/>'),
     message: SVG('<path d="M20 4H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3v4l4-4h9a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1z"/>'),
     x: SVG('<path d="M6 6l12 12M18 6 6 18"/>'),
