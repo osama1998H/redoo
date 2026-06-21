@@ -82,7 +82,9 @@
         <div class="modal-actions">
           <button id="resumeBtn">Resume</button>
           <button id="downloadBtn">Download .json</button>
-          <button id="copyBtn" class="primary">Copy JSON</button>
+          <button id="copyBtn">Copy JSON</button>
+          <button id="downloadMdBtn">Download .md</button>
+          <button id="copyMdBtn" class="primary">Copy MD</button>
           <button id="finishBtn" class="danger">Finish</button>
         </div>
         <p class="toast" id="toast"></p>
@@ -137,6 +139,8 @@
     });
     els.copyBtn.addEventListener('click', copyJSON);
     els.downloadBtn.addEventListener('click', downloadJSON);
+    els.copyMdBtn.addEventListener('click', copyMarkdown);
+    els.downloadMdBtn.addEventListener('click', downloadMarkdown);
     els.resumeBtn.addEventListener('click', () => els.overlay.classList.remove('visible'));
     els.finishBtn.addEventListener('click', () => send({ type: 'END_RECORDING' }));
     makeDraggable();
@@ -280,39 +284,60 @@
     return JSON.stringify(resp.data, null, 2);
   }
 
+  async function exportMarkdown() {
+    const resp = await send({ type: 'GET_EXPORT_DATA', finalNote: els.finalNote.value.trim() });
+    return window.RedooMarkdown.fromExport(resp.data);
+  }
+
   function toast(text) {
     els.toast.textContent = text;
     els.toast.style.display = 'block';
   }
 
-  async function copyJSON() {
-    const json = await exportJSON();
+  async function writeClipboard(text) {
     try {
-      await navigator.clipboard.writeText(json);
+      await navigator.clipboard.writeText(text);
     } catch {
       // Insecure context (http://) — fall back to a hidden textarea.
       const ta = document.createElement('textarea');
-      ta.value = json;
+      ta.value = text;
       root.appendChild(ta);
       ta.select();
       document.execCommand('copy');
       ta.remove();
     }
-    toast('Copied! Paste it into your AI agent, then hit Finish.');
   }
 
-  async function downloadJSON() {
-    const json = await exportJSON();
-    const blob = new Blob([json], { type: 'application/json' });
+  function download(text, ext, mime) {
+    const blob = new Blob([text], { type: mime });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-    a.download = `redoo-${location.hostname || 'recording'}-${stamp}.json`;
+    a.download = `redoo-${location.hostname || 'recording'}-${stamp}.${ext}`;
     root.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    toast('Downloaded. Hit Finish when you are done.');
+  }
+
+  async function copyJSON() {
+    await writeClipboard(await exportJSON());
+    toast('JSON copied! Paste it into your AI agent, then hit Finish.');
+  }
+
+  async function downloadJSON() {
+    download(await exportJSON(), 'json', 'application/json');
+    toast('Downloaded JSON. Hit Finish when you are done.');
+  }
+
+  async function copyMarkdown() {
+    await writeClipboard(await exportMarkdown());
+    toast('Markdown copied! Paste it into your AI agent, then hit Finish.');
+  }
+
+  async function downloadMarkdown() {
+    download(await exportMarkdown(), 'md', 'text/markdown');
+    toast('Downloaded Markdown. Hit Finish when you are done.');
   }
 
   // --- public API -------------------------------------------------------------
