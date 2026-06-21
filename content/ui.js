@@ -273,7 +273,7 @@
     const n = state ? state.stepCount : 0;
     els.exportSummary.textContent =
       `${n} step${n === 1 ? '' : 's'} recorded on ${location.origin}. ` +
-      'Add a final note, then copy the JSON into your AI agent.';
+      'Add a final note, then copy or download it for your AI agent.';
     els.toast.style.display = 'none';
     els.overlay.classList.add('visible');
     els.finalNote.focus();
