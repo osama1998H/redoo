@@ -29,7 +29,7 @@ async function saveState() {
 
 function setBadge(on) {
   chrome.action.setBadgeText({ text: on ? 'REC' : '' });
-  if (on) chrome.action.setBadgeBackgroundColor({ color: '#e53935' });
+  if (on) chrome.action.setBadgeBackgroundColor({ color: '#F0574E' });
 }
 
 function isRecordablePage(url) {
@@ -58,7 +58,7 @@ async function activateContentScript(tabId) {
     // Content script not there yet (page was open before the extension loaded) — inject and retry.
     await chrome.scripting.executeScript({
       target: { tabId, allFrames: true },
-      files: ['content/selector.js', 'content/ui.js', 'content/recorder.js'],
+      files: ['content/selector.js', 'content/markdown.js', 'content/ui.js', 'content/recorder.js'],
     });
     await chrome.tabs.sendMessage(tabId, { type: 'ACTIVATE' });
   }

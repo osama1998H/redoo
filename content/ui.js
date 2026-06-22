@@ -18,72 +18,126 @@
   }
 
   const Z = 2147483647;
+  const SVG = (inner) =>
+    `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+  const ICONS = {
+    route: SVG('<circle cx="6" cy="18.5" r="2.1" fill="currentColor" stroke="none"/><circle cx="18" cy="5.5" r="2.1" fill="currentColor" stroke="none"/><path d="M8 18.5h4.5a3.5 3.5 0 0 0 0-7h-1a3.5 3.5 0 0 1 0-7h4.5"/>'),
+    stop: SVG('<rect x="6" y="6" width="12" height="12" rx="2"/>'),
+    message: SVG('<path d="M20 4H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3v4l4-4h9a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1z"/>'),
+    x: SVG('<path d="M6 6l12 12M18 6 6 18"/>'),
+    copy: SVG('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),
+    code: SVG('<path d="M8 9l-3 3 3 3M16 9l3 3-3 3"/>'),
+    download: SVG('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>'),
+    play: SVG('<path d="M7 5l11 7-11 7z"/>'),
+    check: SVG('<path d="M5 12l5 5 9-11"/>'),
+    arrowRight: SVG('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+    cursorText: SVG('<path d="M12 6v12M9 6h6M9 18h6"/>'),
+    cornerDownLeft: SVG('<path d="M20 5v6a3 3 0 0 1-3 3H5"/><path d="M9 10l-4 4 4 4"/>'),
+    pointer: SVG('<path d="M6 3l15 7-7 2-2 7z"/>'),
+  };
   const STYLE = `
     :host { all: initial; }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    button { cursor: pointer; border: none; border-radius: 7px; font-size: 12px; font-weight: 600; padding: 7px 12px; background: #2a3040; color: #fff; }
-    button:hover { filter: brightness(1.15); }
-    button.primary { background: #4f8cff; }
-    button.danger { background: #e53935; }
-    textarea { width: 100%; background: #12151d; color: #eee; border: 1px solid #3a4050; border-radius: 7px; padding: 8px; font-size: 12px; font-family: inherit; resize: vertical; min-height: 60px; outline: none; }
-    textarea:focus { border-color: #4f8cff; }
+    svg { width: 1.3em; height: 1.3em; display: inline-block; vertical-align: -0.22em; flex: none; }
+    button { cursor: pointer; border: none; border-radius: 8px; font-size: 12px; font-weight: 500; padding: 8px 12px; background: #1E2024; color: #ECECEE; display: inline-flex; align-items: center; gap: 6px; }
+    button:hover { background: #26282E; }
+    textarea { width: 100%; background: #0F1113; color: #ECECEE; border: 1px solid rgba(255,255,255,0.11); border-radius: 9px; padding: 10px 11px; font-size: 12.5px; font-family: inherit; resize: vertical; min-height: 62px; outline: none; }
+    textarea:focus { border-color: #D9A23C; }
 
-    .widget { position: fixed; right: 20px; bottom: 20px; z-index: ${Z}; display: none; align-items: center; gap: 10px; background: #1e222d; color: #fff; border-radius: 999px; padding: 8px 10px 8px 14px; box-shadow: 0 4px 16px rgba(0,0,0,.35); font-size: 13px; cursor: grab; user-select: none; }
+    .widget { position: fixed; right: 20px; bottom: 20px; z-index: ${Z}; display: none; align-items: center; gap: 9px; background: #16181B; color: #ECECEE; border: 1px solid rgba(255,255,255,0.10); border-radius: 999px; padding: 7px 8px 7px 13px; font-size: 12px; cursor: grab; user-select: none; }
     .widget.visible { display: flex; }
-    .widget button { border-radius: 999px; padding: 6px 12px; background: #e53935; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: #e53935; animation: redoo-pulse 1.2s ease-in-out infinite; }
-    @keyframes redoo-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.8); } }
-    .count { min-width: 50px; text-align: center; }
+    .widget .dot { width: 9px; height: 9px; border-radius: 50%; background: #F0574E; animation: redoo-pulse 1.2s ease-in-out infinite; flex: none; }
+    .widget .route-ic { color: #D9A23C; font-size: 15px; display: inline-flex; }
+    .widget .count { min-width: 46px; }
+    .widget .stop { background: #F0574E; color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12px; }
+    .widget .stop:hover { background: #F2675F; }
+    @keyframes redoo-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 
-    .hover-box { position: fixed; z-index: ${Z - 1}; border: 2px solid #4f8cff; background: rgba(79,140,255,.08); border-radius: 3px; pointer-events: none; display: none; }
-    .hover-label { position: absolute; top: -24px; left: -2px; background: #4f8cff; color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 4px; white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
-
-    .flash-box { position: fixed; z-index: ${Z - 1}; border: 2px solid #2ecc71; background: rgba(46,204,113,.18); border-radius: 3px; pointer-events: none; opacity: 0; }
+    .hover-box { position: fixed; z-index: ${Z - 1}; border: 2px solid #D9A23C; background: rgba(217,162,60,0.10); border-radius: 5px; pointer-events: none; display: none; }
+    .hover-label { position: absolute; top: -22px; left: -2px; background: #D9A23C; color: #2A1D05; font-size: 11px; padding: 2px 7px; border-radius: 4px; white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+    .flash-box { position: fixed; z-index: ${Z - 1}; border: 2px solid #D9A23C; background: rgba(217,162,60,0.18); border-radius: 5px; pointer-events: none; opacity: 0; }
     .flash-box.flash { animation: redoo-flash .6s ease-out; }
     @keyframes redoo-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
 
-    .chip { position: fixed; z-index: ${Z}; display: none; background: #1e222d; color: #fff; font-size: 12px; padding: 6px 11px; border-radius: 999px; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.35); border: 1px solid #3a4050; user-select: none; }
-    .chip:hover { background: #2a3040; }
+    .chip { position: fixed; z-index: ${Z}; display: none; align-items: center; gap: 7px; background: #16181B; color: #ECECEE; font-size: 12px; padding: 6px 11px; border-radius: 999px; cursor: pointer; border: 1px solid rgba(255,255,255,0.10); user-select: none; }
+    .chip svg { color: #D9A23C; font-size: 15px; }
+    .chip:hover { background: #1E2024; }
 
-    .popover { position: fixed; z-index: ${Z}; display: none; width: 270px; background: #1e222d; border: 1px solid #3a4050; border-radius: 10px; padding: 10px; box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+    .popover { position: fixed; z-index: ${Z}; display: none; width: 270px; background: #16181B; border: 1px solid rgba(255,255,255,0.10); border-radius: 12px; padding: 10px; }
     .popover-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+    .popover .save { background: #D9A23C; color: #2A1D05; }
+    .popover .save:hover { background: #E2AE4F; }
 
-    .overlay { position: fixed; inset: 0; z-index: ${Z}; display: none; background: rgba(0,0,0,.55); align-items: center; justify-content: center; }
+    .overlay { position: fixed; inset: 0; z-index: ${Z}; display: none; background: rgba(8,9,11,0.64); align-items: center; justify-content: center; }
     .overlay.visible { display: flex; }
-    .modal { width: 460px; max-width: calc(100vw - 40px); background: #1e222d; color: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 16px 60px rgba(0,0,0,.5); }
-    .modal h2 { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
-    .modal p { margin: 0 0 12px; font-size: 12px; color: #9aa3b5; }
-    .modal textarea { min-height: 90px; }
-    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
-    .toast { display: none; color: #2ecc71; font-size: 12px; margin: 10px 0 0; }
+    .modal { width: 444px; max-width: calc(100vw - 40px); background: #16181B; color: #ECECEE; border: 1px solid rgba(255,255,255,0.10); border-radius: 16px; padding: 20px; }
+    .modal-head { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 16px; }
+    .modal-logo { width: 30px; height: 30px; border-radius: 8px; background: #D9A23C; color: #2A1D05; display: flex; align-items: center; justify-content: center; flex: none; font-size: 17px; }
+    .modal-title { font-size: 16px; font-weight: 500; color: #ECECEE; }
+    .modal-sub { font-size: 12px; color: #9A9CA1; margin-top: 1px; }
+    .modal-close { margin-left: auto; background: transparent; color: #7E8187; padding: 2px; font-size: 18px; }
+    .modal-close:hover { background: transparent; color: #C7C9CD; }
+    .modal textarea { margin-bottom: 16px; }
+
+    .step-list { background: #121417; border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 4px; margin-bottom: 16px; max-height: 190px; overflow: auto; }
+    .step { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; }
+    .step:hover { background: #1E2024; }
+    .step-idx { width: 19px; height: 19px; border-radius: 50%; background: #22242A; color: #9A9CA1; font-size: 11px; display: flex; align-items: center; justify-content: center; flex: none; }
+    .step-ic { color: #6E7177; font-size: 15px; display: inline-flex; flex: none; }
+    .step-label { font-size: 12.5px; color: #D7D8DA; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .step-note { color: #D9A23C; font-size: 14px; display: inline-flex; flex: none; }
+
+    .primary { width: 100%; justify-content: center; background: #D9A23C; color: #2A1D05; border-radius: 9px; padding: 11px; font-size: 13px; margin-bottom: 8px; }
+    .primary:hover { background: #E2AE4F; }
+    .sec-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .sec { justify-content: center; background: transparent; border: 1px solid rgba(255,255,255,0.13); color: #C7C9CD; padding: 8px; border-radius: 8px; }
+    .sec:hover { background: #1E2024; }
+    .modal-foot { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 14px; }
+    .ghost { background: transparent; color: #C7C9CD; padding: 7px 0; }
+    .ghost:hover { background: transparent; color: #ECECEE; }
+    .danger { background: transparent; border: 1px solid rgba(240,87,78,0.34); color: #F2756D; padding: 7px 14px; border-radius: 8px; }
+    .danger:hover { background: rgba(240,87,78,0.08); }
+    .toast { display: none; color: #D9A23C; font-size: 12px; margin: 10px 0 0; }
   `;
 
   const MARKUP = `
     <div class="widget" id="widget">
       <span class="dot"></span>
+      <span class="route-ic">${ICONS.route}</span>
       <span class="count" id="count">0 steps</span>
-      <button id="stopBtn" title="Stop and export the recording">Stop</button>
+      <button class="stop" id="stopBtn" title="Stop and export the recording">${ICONS.stop}Stop</button>
     </div>
     <div class="hover-box" id="hoverBox"><span class="hover-label" id="hoverLabel"></span></div>
     <div class="flash-box" id="flashBox"></div>
-    <div class="chip" id="chip">💬 Add note</div>
+    <div class="chip" id="chip">${ICONS.message}Add note</div>
     <div class="popover" id="popover">
-      <textarea id="noteText" placeholder="Note for this step… e.g. “this button does nothing”"></textarea>
+      <textarea id="noteText" placeholder="Note for this step… e.g. this button does nothing"></textarea>
       <div class="popover-actions">
         <button id="noteCancel">Cancel</button>
-        <button id="noteSave" class="primary">Save note</button>
+        <button class="save" id="noteSave">Save note</button>
       </div>
     </div>
     <div class="overlay" id="overlay">
       <div class="modal">
-        <h2>Export recording</h2>
-        <p id="exportSummary"></p>
-        <textarea id="finalNote" placeholder="Final note for the AI agent — what's wrong, and what should it fix?"></textarea>
-        <div class="modal-actions">
-          <button id="resumeBtn">Resume</button>
-          <button id="downloadBtn">Download .json</button>
-          <button id="copyBtn" class="primary">Copy JSON</button>
-          <button id="finishBtn" class="danger">Finish</button>
+        <div class="modal-head">
+          <span class="modal-logo">${ICONS.route}</span>
+          <div>
+            <div class="modal-title">Export recording</div>
+            <div class="modal-sub" id="exportSubtitle"></div>
+          </div>
+          <button class="modal-close" id="closeBtn" aria-label="Close">${ICONS.x}</button>
+        </div>
+        <div class="step-list" id="stepList"></div>
+        <textarea id="finalNote" placeholder="What's wrong, and what should the agent fix?"></textarea>
+        <button class="primary" id="copyMdBtn">${ICONS.copy}Copy Markdown</button>
+        <div class="sec-row">
+          <button class="sec" id="copyJsonBtn">${ICONS.code}Copy JSON</button>
+          <button class="sec" id="downloadMdBtn">${ICONS.download}.md</button>
+          <button class="sec" id="downloadJsonBtn">${ICONS.download}.json</button>
+        </div>
+        <div class="modal-foot">
+          <button class="ghost" id="resumeBtn">${ICONS.play}Resume</button>
+          <button class="danger" id="finishBtn">${ICONS.check}Finish</button>
         </div>
         <p class="toast" id="toast"></p>
       </div>
@@ -123,6 +177,13 @@
     while (wrap.firstChild) root.appendChild(wrap.firstChild);
     for (const el of root.querySelectorAll('[id]')) els[el.id] = el;
     bindEvents();
+    // Our UI lives in a shadow root, but keyboard events are composed: without
+    // this they bubble out to the host page and trigger its shortcuts or steal
+    // focus (e.g. while typing a note). Stop them at the host boundary — this
+    // only affects events from our own UI; page keystrokes never pass through here.
+    for (const type of ['keydown', 'keyup', 'keypress']) {
+      host.addEventListener(type, (e) => e.stopPropagation());
+    }
     document.documentElement.appendChild(host);
   }
 
@@ -135,11 +196,18 @@
       if (e.key === 'Escape') closePopover();
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) saveNote();
     });
-    els.copyBtn.addEventListener('click', copyJSON);
-    els.downloadBtn.addEventListener('click', downloadJSON);
-    els.resumeBtn.addEventListener('click', () => els.overlay.classList.remove('visible'));
+    els.copyMdBtn.addEventListener('click', copyMarkdown);
+    els.copyJsonBtn.addEventListener('click', copyJSON);
+    els.downloadMdBtn.addEventListener('click', downloadMarkdown);
+    els.downloadJsonBtn.addEventListener('click', downloadJSON);
+    els.closeBtn.addEventListener('click', hideOverlay);
+    els.resumeBtn.addEventListener('click', hideOverlay);
     els.finishBtn.addEventListener('click', () => send({ type: 'END_RECORDING' }));
     makeDraggable();
+  }
+
+  function hideOverlay() {
+    els.overlay.classList.remove('visible');
   }
 
   function makeDraggable() {
@@ -223,7 +291,7 @@
     chipStepIndex = stepIndex;
     const left = Math.min(Math.max(rect.left, 8), window.innerWidth - 130);
     const top = rect.top > 44 ? rect.top - 38 : rect.bottom + 8;
-    Object.assign(els.chip.style, { display: 'block', left: `${left}px`, top: `${top}px` });
+    Object.assign(els.chip.style, { display: 'flex', left: `${left}px`, top: `${top}px` });
     clearTimeout(chipTimer);
     chipTimer = setTimeout(hideChip, 4000);
   }
@@ -260,16 +328,58 @@
 
   // --- export panel -----------------------------------------------------------
 
+  const ACTION_ICON = {
+    navigation: 'arrowRight',
+    input: 'cursorText',
+    keypress: 'cornerDownLeft',
+    click: 'pointer',
+  };
+
+  function modalHost(origin) {
+    try {
+      return new URL(origin).host;
+    } catch {
+      return location.host;
+    }
+  }
+
+  function renderStepList(steps, origin) {
+    els.stepList.innerHTML = '';
+    steps.forEach((step, i) => {
+      const row = document.createElement('div');
+      row.className = 'step';
+      const idx = document.createElement('span');
+      idx.className = 'step-idx';
+      idx.textContent = String(i + 1);
+      const ic = document.createElement('span');
+      ic.className = 'step-ic';
+      ic.innerHTML = ICONS[ACTION_ICON[step.action] || 'arrowRight'];
+      const label = document.createElement('span');
+      label.className = 'step-label';
+      label.textContent = window.RedooMarkdown.describeStep(step, origin);
+      row.append(idx, ic, label);
+      if (step.comment && step.comment.trim()) {
+        const note = document.createElement('span');
+        note.className = 'step-note';
+        note.innerHTML = ICONS.message;
+        row.appendChild(note);
+      }
+      els.stepList.appendChild(row);
+    });
+  }
+
   async function showExportPanel() {
     ensureUI();
     hideChip();
     closePopover();
     els.hoverBox.style.display = 'none';
-    const state = await send({ type: 'GET_STATE' });
-    const n = state ? state.stepCount : 0;
-    els.exportSummary.textContent =
-      `${n} step${n === 1 ? '' : 's'} recorded on ${location.origin}. ` +
-      'Add a final note, then copy the JSON into your AI agent.';
+    const resp = await send({ type: 'GET_EXPORT_DATA', finalNote: '' });
+    const data = (resp && resp.data) || { steps: [], app: {} };
+    const steps = data.steps || [];
+    const origin = (data.app && data.app.origin) || '';
+    const n = steps.length;
+    els.exportSubtitle.textContent = `${n} step${n === 1 ? '' : 's'} · ${modalHost(origin)}`;
+    renderStepList(steps, origin);
     els.toast.style.display = 'none';
     els.overlay.classList.add('visible');
     els.finalNote.focus();
@@ -277,7 +387,14 @@
 
   async function exportJSON() {
     const resp = await send({ type: 'GET_EXPORT_DATA', finalNote: els.finalNote.value.trim() });
-    return JSON.stringify(resp.data, null, 2);
+    const data = (resp && resp.data) || { steps: [], app: {} };
+    return JSON.stringify(data, null, 2);
+  }
+
+  async function exportMarkdown() {
+    const resp = await send({ type: 'GET_EXPORT_DATA', finalNote: els.finalNote.value.trim() });
+    const data = (resp && resp.data) || { steps: [], app: {} };
+    return window.RedooMarkdown.fromExport(data);
   }
 
   function toast(text) {
@@ -285,34 +402,52 @@
     els.toast.style.display = 'block';
   }
 
-  async function copyJSON() {
-    const json = await exportJSON();
+  async function writeClipboard(text) {
     try {
-      await navigator.clipboard.writeText(json);
+      await navigator.clipboard.writeText(text);
     } catch {
       // Insecure context (http://) — fall back to a hidden textarea.
+      // Must live in the light DOM: execCommand('copy') can't read a selection
+      // inside our closed shadow root.
       const ta = document.createElement('textarea');
-      ta.value = json;
-      root.appendChild(ta);
+      ta.value = text;
+      document.body.appendChild(ta);
       ta.select();
       document.execCommand('copy');
       ta.remove();
     }
-    toast('Copied! Paste it into your AI agent, then hit Finish.');
   }
 
-  async function downloadJSON() {
-    const json = await exportJSON();
-    const blob = new Blob([json], { type: 'application/json' });
+  function download(text, ext, mime) {
+    const blob = new Blob([text], { type: mime });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-    a.download = `redoo-${location.hostname || 'recording'}-${stamp}.json`;
+    a.download = `redoo-${location.hostname || 'recording'}-${stamp}.${ext}`;
     root.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    toast('Downloaded. Hit Finish when you are done.');
+  }
+
+  async function copyJSON() {
+    await writeClipboard(await exportJSON());
+    toast('JSON copied! Paste it into your AI agent, then hit Finish.');
+  }
+
+  async function downloadJSON() {
+    download(await exportJSON(), 'json', 'application/json');
+    toast('Downloaded JSON. Hit Finish when you are done.');
+  }
+
+  async function copyMarkdown() {
+    await writeClipboard(await exportMarkdown());
+    toast('Markdown copied! Paste it into your AI agent, then hit Finish.');
+  }
+
+  async function downloadMarkdown() {
+    download(await exportMarkdown(), 'md', 'text/markdown');
+    toast('Downloaded Markdown. Hit Finish when you are done.');
   }
 
   // --- public API -------------------------------------------------------------
