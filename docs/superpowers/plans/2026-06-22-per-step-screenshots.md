@@ -856,7 +856,7 @@ git commit -m "feat: show screenshot thumbnails and ship images in MD/JSON/zip e
 
 - [ ] **Step 1: Run the full unit suite**
 
-Run: `node --test test/`
+Run: `node --test test/*.test.mjs`
 Expected: PASS — all `markdown.test.mjs` and `zip.test.mjs` tests green.
 
 - [ ] **Step 2: End-to-end via Playwright + Chrome for Testing + CDP**

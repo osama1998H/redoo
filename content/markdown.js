@@ -102,6 +102,9 @@
     if (!url) return '';
     if (mode === 'embed') return `   ![Step ${n} screenshot](${url})`;
     if (mode === 'files') {
+      // INVARIANT: filename uses the 1-based step number (n) over data.steps in order.
+      // markdown.js (n) and ui.js downloadZip (i+1) MUST use the identical scheme so
+      // the images/step-NN.jpg links in recording.md resolve to the actual zip entries.
       return `   ![Step ${n} screenshot](images/step-${String(n).padStart(2, '0')}.jpg)`;
     }
     return '';

@@ -444,10 +444,10 @@
     const resp = await send({ type: 'GET_EXPORT_DATA', finalNote: els.finalNote.value.trim() });
     const data = (resp && resp.data) || { steps: [], app: {} };
     const map = activeShotMap();
-    data.steps = (data.steps || []).map((st) =>
+    const steps = (data.steps || []).map((st) =>
       st.shot && map[st.shot.id] ? { ...st, screenshot: map[st.shot.id] } : st
     );
-    return JSON.stringify(data, null, 2);
+    return JSON.stringify({ ...data, steps }, null, 2);
   }
 
   async function exportMarkdown() {
@@ -500,34 +500,42 @@
   }
 
   async function downloadZip() {
-    const resp = await send({ type: 'GET_EXPORT_DATA', finalNote: els.finalNote.value.trim() });
-    const data = (resp && resp.data) || { steps: [], app: {} };
-    const map = activeShotMap();
-    const steps = data.steps || [];
+    try {
+      const resp = await send({ type: 'GET_EXPORT_DATA', finalNote: els.finalNote.value.trim() });
+      const data = (resp && resp.data) || { steps: [], app: {} };
+      const map = activeShotMap();
+      const steps = data.steps || [];
 
-    const md = window.RedooMarkdown.fromExport(data, { images: 'files', imageMap: map });
-    const jsonSteps = steps.map((st, i) =>
-      st.shot && map[st.shot.id]
-        ? { ...st, screenshotFile: `images/step-${String(i + 1).padStart(2, '0')}.jpg` }
-        : st
-    );
-    const json = JSON.stringify({ ...data, steps: jsonSteps }, null, 2);
+      const md = window.RedooMarkdown.fromExport(data, { images: 'files', imageMap: map });
+      // INVARIANT: filename uses the 1-based step number (i+1) over data.steps in order.
+      // ui.js (i+1) and markdown.js (n) MUST use the identical scheme so the
+      // images/step-NN.jpg links in recording.md resolve to the actual zip entries,
+      // and screenshotFile values in recording.json match those same zip entries.
+      const jsonSteps = steps.map((st, i) =>
+        st.shot && map[st.shot.id]
+          ? { ...st, screenshotFile: `images/step-${String(i + 1).padStart(2, '0')}.jpg` }
+          : st
+      );
+      const json = JSON.stringify({ ...data, steps: jsonSteps }, null, 2);
 
-    const files = [
-      { name: 'recording.md', bytes: new TextEncoder().encode(md) },
-      { name: 'recording.json', bytes: new TextEncoder().encode(json) },
-    ];
-    steps.forEach((st, i) => {
-      if (st.shot && map[st.shot.id]) {
-        files.push({
-          name: `images/step-${String(i + 1).padStart(2, '0')}.jpg`,
-          bytes: dataUrlToBytes(map[st.shot.id]),
-        });
-      }
-    });
+      const files = [
+        { name: 'recording.md', bytes: new TextEncoder().encode(md) },
+        { name: 'recording.json', bytes: new TextEncoder().encode(json) },
+      ];
+      steps.forEach((st, i) => {
+        if (st.shot && map[st.shot.id]) {
+          files.push({
+            name: `images/step-${String(i + 1).padStart(2, '0')}.jpg`,
+            bytes: dataUrlToBytes(map[st.shot.id]),
+          });
+        }
+      });
 
-    downloadBytes(window.RedooZip.buildZip(files), 'zip', 'application/zip');
-    toast('Downloaded .zip. Hit Finish when you are done.');
+      downloadBytes(window.RedooZip.buildZip(files), 'zip', 'application/zip');
+      toast('Downloaded .zip. Hit Finish when you are done.');
+    } catch {
+      toast('Export failed — try Copy Markdown instead.');
+    }
   }
 
   // --- public API -------------------------------------------------------------
