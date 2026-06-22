@@ -94,7 +94,20 @@
     }
   }
 
-  function fromExport(data) {
+  function imageLine(step, n, opts) {
+    const mode = (opts && opts.images) || 'none';
+    if (mode === 'none') return '';
+    if (step.action !== 'click' || !step.shot || !step.shot.id) return '';
+    const url = (opts.imageMap || {})[step.shot.id];
+    if (!url) return '';
+    if (mode === 'embed') return `   ![Step ${n} screenshot](${url})`;
+    if (mode === 'files') {
+      return `   ![Step ${n} screenshot](images/step-${String(n).padStart(2, '0')}.jpg)`;
+    }
+    return '';
+  }
+
+  function fromExport(data, opts = {}) {
     const lines = [];
     const app = data.app || {};
     const origin = app.origin || originFromUrl(data.startUrl);
@@ -135,6 +148,8 @@
       n += 1;
       lines.push(`${n}. ${renderStep(step, origin)}`);
       for (const sub of subLines(step)) lines.push(sub);
+      const img = imageLine(step, n, opts);
+      if (img) lines.push(img);
     }
 
     // Footer for the agent.

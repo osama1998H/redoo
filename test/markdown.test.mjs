@@ -82,3 +82,34 @@ test('describeStep gives a plain label per action type', () => {
   assert.equal(describeStep(FIXTURE.steps[2]), 'Press Enter');
   assert.equal(describeStep(FIXTURE.steps[3], 'https://app.example.com'), 'Click "Delete"');
 });
+
+const withShot = (id) => ({
+  ...FIXTURE,
+  steps: [...FIXTURE.steps.slice(0, 3), { ...FIXTURE.steps[3], shot: { id } }],
+});
+
+test('default output is unchanged — no image lines', () => {
+  const md = fromExport(FIXTURE);
+  assert.doesNotMatch(md, /!\[/);
+});
+
+test('embed mode renders an inline data-URL image for a click step with a shot', () => {
+  const md = fromExport(withShot('abc'), {
+    images: 'embed',
+    imageMap: { abc: 'data:image/jpeg;base64,XXXX' },
+  });
+  assert.match(md, /^ {3}!\[Step 4 screenshot\]\(data:image\/jpeg;base64,XXXX\)$/m);
+});
+
+test('files mode references images/step-NN.jpg', () => {
+  const md = fromExport(withShot('abc'), {
+    images: 'files',
+    imageMap: { abc: 'data:image/jpeg;base64,XXXX' },
+  });
+  assert.match(md, /^ {3}!\[Step 4 screenshot\]\(images\/step-04\.jpg\)$/m);
+});
+
+test('a shot missing from imageMap (e.g. removed) produces no image line', () => {
+  const md = fromExport(withShot('abc'), { images: 'files', imageMap: {} });
+  assert.doesNotMatch(md, /images\/step-/);
+});
