@@ -24,7 +24,7 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["content/selector.js", "content/markdown.js", "content/ui.js", "content/recorder.js"],
+      "js": ["content/selector.js", "content/markdown.js", "content/zip.js", "content/ui.js", "content/recorder.js"],
       "run_at": "document_idle",
       "all_frames": true
     }

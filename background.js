@@ -58,7 +58,7 @@ async function activateContentScript(tabId) {
     // Content script not there yet (page was open before the extension loaded) — inject and retry.
     await chrome.scripting.executeScript({
       target: { tabId, allFrames: true },
-      files: ['content/selector.js', 'content/markdown.js', 'content/ui.js', 'content/recorder.js'],
+      files: ['content/selector.js', 'content/markdown.js', 'content/zip.js', 'content/ui.js', 'content/recorder.js'],
     });
     await chrome.tabs.sendMessage(tabId, { type: 'ACTIVATE' });
   }
