@@ -189,16 +189,18 @@
     for (const el of root.querySelectorAll('[id]')) els[el.id] = el;
     bindEvents();
     // Our UI lives in a shadow root, but composed events still bubble out to the
-    // host page. Keystrokes trigger its shortcuts / steal focus while typing a
-    // note; pointer and click events on our widget, note chip, popover, or export
-    // panel look like an "outside" interaction to the page and dismiss its open
-    // modals/menus — losing the user's in-progress data. Stop them at the host
-    // boundary so they stay in our UI. This only affects events that originate
-    // inside our UI; page events never pass through here, so recording (which
-    // listens on window) and the page's own outside-click handling are unaffected.
+    // host page. Keystrokes trigger its shortcuts; pointer/click events on our
+    // widget, note chip, popover, or export panel look like an "outside" click
+    // and dismiss its open modals/menus; and focusin/focusout let a focus-trapping
+    // modal yank focus out of our note field (so the user can't type). Each
+    // leaks the user's in-progress data. Stop them at the host boundary so they
+    // stay in our UI. This only affects events that originate inside our UI;
+    // page events never pass through here, so recording (which listens on
+    // window) and the page's own outside-click/focus-trap logic are unaffected.
     for (const type of [
       'keydown', 'keyup', 'keypress',
       'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu',
+      'focusin', 'focusout',
     ]) {
       host.addEventListener(type, (e) => e.stopPropagation());
     }
