@@ -8,6 +8,8 @@
   const IS_TOP = window === window.top;
   let active = false;
   let pendingInput = null; // { el, selector, fallbackSelectors, value, url, timestamp }
+  let shotSeq = 0;
+  const nextShotId = () => `${Date.now()}-${(shotSeq += 1)}`;
 
   const send = (msg) =>
     new Promise((resolve) => {
@@ -101,6 +103,19 @@
       element: window.RedooSelector.elementInfo(el),
       ...stepBase(),
     };
+    // Top-frame clicks get a screenshot. Fire the capture ASAP — before any
+    // navigation the click may trigger — so the background grabs the "before" frame.
+    if (IS_TOP) {
+      const r = el.getBoundingClientRect();
+      const shotId = nextShotId();
+      step.shot = { id: shotId };
+      send({
+        type: 'CAPTURE_SHOT',
+        shotId,
+        rect: { x: r.left, y: r.top, width: r.width, height: r.height },
+        dpr: window.devicePixelRatio || 1,
+      });
+    }
     window.RedooUI.flashClick(el);
     addStep(step, (stepIndex) => window.RedooUI.offerNote(el, stepIndex));
   }

@@ -11,6 +11,116 @@ const EMPTY_STATE = {
   steps: [],
 };
 
+// --- screenshot store (IndexedDB; images are too large for storage.session) -
+const SHOT_DB = 'redoo';
+const SHOT_STORE = 'shots';
+let dbPromise = null;
+
+function openShotDB() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(SHOT_DB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(SHOT_STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => { dbPromise = null; reject(req.error); };
+  });
+  return dbPromise;
+}
+
+function putShot(id, dataUrl) {
+  return openShotDB().then(
+    (db) =>
+      new Promise((resolve, reject) => {
+        const tx = db.transaction(SHOT_STORE, 'readwrite');
+        tx.objectStore(SHOT_STORE).put(dataUrl, id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      })
+  );
+}
+
+function getAllShots() {
+  return openShotDB().then(
+    (db) =>
+      new Promise((resolve, reject) => {
+        const tx = db.transaction(SHOT_STORE, 'readonly');
+        const store = tx.objectStore(SHOT_STORE);
+        const keysReq = store.getAllKeys();
+        const valsReq = store.getAll();
+        tx.oncomplete = () => {
+          const out = {};
+          keysReq.result.forEach((k, i) => (out[k] = valsReq.result[i]));
+          resolve(out);
+        };
+        tx.onerror = () => reject(tx.error);
+      })
+  );
+}
+
+function clearShots() {
+  return openShotDB().then(
+    (db) =>
+      new Promise((resolve, reject) => {
+        const tx = db.transaction(SHOT_STORE, 'readwrite');
+        tx.objectStore(SHOT_STORE).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      })
+  );
+}
+
+// Build a JPEG data-URL from an OffscreenCanvas blob (FileReader is unavailable
+// in the service worker, so base64-encode the bytes ourselves, in chunks).
+async function blobToDataUrl(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let bin = '';
+  const CHUNK = 0x8000;
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+  }
+  return `data:${blob.type};base64,${btoa(bin)}`;
+}
+
+// Draw the captured viewport at CSS-pixel scale and ring the element rect.
+async function annotateShot(rawDataUrl, rect, dpr) {
+  const blob = await (await fetch(rawDataUrl)).blob();
+  const bmp = await createImageBitmap(blob);
+  const scale = 1 / (dpr || 1);
+  const w = Math.max(1, Math.round(bmp.width * scale));
+  const h = Math.max(1, Math.round(bmp.height * scale));
+  const canvas = new OffscreenCanvas(w, h);
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(bmp, 0, 0, w, h);
+  bmp.close();
+  const x = rect.x - 2;
+  const y = rect.y - 2;
+  const rw = rect.width + 4;
+  const rh = rect.height + 4;
+  ctx.beginPath();
+  ctx.roundRect(x, y, rw, rh, 5);
+  ctx.fillStyle = 'rgba(217,162,60,0.18)';
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#D9A23C';
+  ctx.stroke();
+  const outBlob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 });
+  return blobToDataUrl(outBlob);
+}
+
+async function captureAndStore(s, shotId, rect, dpr) {
+  try {
+    const tab = await chrome.tabs.get(s.tabId);
+    const raw = await chrome.tabs.captureVisibleTab(tab.windowId, {
+      format: 'jpeg',
+      quality: 92,
+    });
+    const annotated = await annotateShot(raw, rect, dpr);
+    await putShot(shotId, annotated);
+  } catch (e) {
+    // Capture failed (timing, rate limit, tab gone) — the step stays text-only.
+  }
+}
+
 let statePromise = null;
 
 function getState() {
@@ -47,6 +157,7 @@ async function startRecording(tab) {
     steps: [{ step: 1, action: 'navigation', url: tab.url, trigger: 'start', timestamp: now }],
   });
   await saveState();
+  await clearShots().catch(() => {});
   setBadge(true);
   await activateContentScript(tab.id);
 }
@@ -58,7 +169,7 @@ async function activateContentScript(tabId) {
     // Content script not there yet (page was open before the extension loaded) — inject and retry.
     await chrome.scripting.executeScript({
       target: { tabId, allFrames: true },
-      files: ['content/selector.js', 'content/markdown.js', 'content/ui.js', 'content/recorder.js'],
+      files: ['content/selector.js', 'content/markdown.js', 'content/zip.js', 'content/ui.js', 'content/recorder.js'],
     });
     await chrome.tabs.sendMessage(tabId, { type: 'ACTIVATE' });
   }
@@ -69,6 +180,7 @@ async function endRecording() {
   const tabId = s.tabId;
   statePromise = Promise.resolve(structuredClone(EMPTY_STATE));
   await chrome.storage.session.remove('recording');
+  await clearShots().catch(() => {});
   setBadge(false);
   if (tabId != null) {
     chrome.tabs.sendMessage(tabId, { type: 'DEACTIVATE' }).catch(() => {});
@@ -147,6 +259,15 @@ async function handleMessage(msg, sender) {
       const stepIndex = await addStep(s, msg.step);
       return { ok: true, stepIndex, count: s.steps.length };
     }
+
+    case 'CAPTURE_SHOT': {
+      if (!s.active || senderTabId !== s.tabId) return { ok: false };
+      await captureAndStore(s, msg.shotId, msg.rect, msg.dpr);
+      return { ok: true };
+    }
+
+    case 'GET_SHOTS':
+      return { shots: await getAllShots() };
 
     case 'UPDATE_STEP_COMMENT': {
       const target = s.steps[msg.stepIndex - 1];

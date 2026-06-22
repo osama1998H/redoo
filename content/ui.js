@@ -89,7 +89,7 @@
 
     .primary { width: 100%; justify-content: center; background: #D9A23C; color: #2A1D05; border-radius: 9px; padding: 11px; font-size: 13px; margin-bottom: 8px; }
     .primary:hover { background: #E2AE4F; }
-    .sec-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .sec-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px; }
     .sec { justify-content: center; background: transparent; border: 1px solid rgba(255,255,255,0.13); color: #C7C9CD; padding: 8px; border-radius: 8px; }
     .sec:hover { background: #1E2024; }
     .modal-foot { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 14px; }
@@ -98,6 +98,13 @@
     .danger { background: transparent; border: 1px solid rgba(240,87,78,0.34); color: #F2756D; padding: 7px 14px; border-radius: 8px; }
     .danger:hover { background: rgba(240,87,78,0.08); }
     .toast { display: none; color: #D9A23C; font-size: 12px; margin: 10px 0 0; }
+    .thumb-wrap { position: relative; flex: none; margin-left: 4px; }
+    .thumb { height: 30px; width: auto; max-width: 64px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.14); object-fit: cover; cursor: zoom-in; display: block; }
+    .thumb-x { position: absolute; top: -7px; right: -7px; width: 17px; height: 17px; padding: 0; border-radius: 50%; background: #F0574E; color: #fff; display: flex; align-items: center; justify-content: center; }
+    .thumb-x:hover { background: #F2675F; }
+    .thumb-x svg { width: 11px; height: 11px; }
+    .lightbox { position: fixed; inset: 0; z-index: ${Z}; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.85); cursor: zoom-out; }
+    .lightbox img { max-width: 92vw; max-height: 92vh; border-radius: 8px; box-shadow: 0 8px 40px rgba(0,0,0,0.6); }
   `;
 
   const MARKUP = `
@@ -132,8 +139,7 @@
         <button class="primary" id="copyMdBtn">${ICONS.copy}Copy Markdown</button>
         <div class="sec-row">
           <button class="sec" id="copyJsonBtn">${ICONS.code}Copy JSON</button>
-          <button class="sec" id="downloadMdBtn">${ICONS.download}.md</button>
-          <button class="sec" id="downloadJsonBtn">${ICONS.download}.json</button>
+          <button class="sec" id="downloadZipBtn">${ICONS.download}.zip</button>
         </div>
         <div class="modal-foot">
           <button class="ghost" id="resumeBtn">${ICONS.play}Resume</button>
@@ -142,6 +148,7 @@
         <p class="toast" id="toast"></p>
       </div>
     </div>
+    <div class="lightbox" id="lightbox"><img id="lightboxImg" alt="Step screenshot"></div>
   `;
 
   let host = null;
@@ -150,6 +157,10 @@
   let chipTimer = null;
   let chipStepIndex = null;
   let popoverStepIndex = null;
+  let shotMap = {};
+  let removedShots = new Set();
+  let panelSteps = [];
+  let panelOrigin = '';
   let hoverRaf = null;
   let lastHoverEvent = null;
 
@@ -198,8 +209,8 @@
     });
     els.copyMdBtn.addEventListener('click', copyMarkdown);
     els.copyJsonBtn.addEventListener('click', copyJSON);
-    els.downloadMdBtn.addEventListener('click', downloadMarkdown);
-    els.downloadJsonBtn.addEventListener('click', downloadJSON);
+    els.downloadZipBtn.addEventListener('click', downloadZip);
+    els.lightbox.addEventListener('click', () => (els.lightbox.style.display = 'none'));
     els.closeBtn.addEventListener('click', hideOverlay);
     els.resumeBtn.addEventListener('click', hideOverlay);
     els.finishBtn.addEventListener('click', () => send({ type: 'END_RECORDING' }));
@@ -344,6 +355,8 @@
   }
 
   function renderStepList(steps, origin) {
+    panelSteps = steps;
+    panelOrigin = origin;
     els.stepList.innerHTML = '';
     steps.forEach((step, i) => {
       const row = document.createElement('div');
@@ -364,8 +377,33 @@
         note.innerHTML = ICONS.message;
         row.appendChild(note);
       }
+      const shotId = step.shot && step.shot.id;
+      if (shotId && shotMap[shotId] && !removedShots.has(shotId)) {
+        const wrap = document.createElement('span');
+        wrap.className = 'thumb-wrap';
+        const thumb = document.createElement('img');
+        thumb.className = 'thumb';
+        thumb.src = shotMap[shotId];
+        thumb.addEventListener('click', () => openLightbox(shotMap[shotId]));
+        const rm = document.createElement('button');
+        rm.className = 'thumb-x';
+        rm.innerHTML = ICONS.x;
+        rm.title = 'Remove this screenshot from the export';
+        rm.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          removedShots.add(shotId);
+          renderStepList(panelSteps, panelOrigin);
+        });
+        wrap.append(thumb, rm);
+        row.appendChild(wrap);
+      }
       els.stepList.appendChild(row);
     });
+  }
+
+  function openLightbox(src) {
+    els.lightboxImg.src = src;
+    els.lightbox.style.display = 'flex';
   }
 
   async function showExportPanel() {
@@ -377,6 +415,9 @@
     const data = (resp && resp.data) || { steps: [], app: {} };
     const steps = data.steps || [];
     const origin = (data.app && data.app.origin) || '';
+    const shotsResp = await send({ type: 'GET_SHOTS' });
+    shotMap = (shotsResp && shotsResp.shots) || {};
+    removedShots = new Set();
     const n = steps.length;
     els.exportSubtitle.textContent = `${n} step${n === 1 ? '' : 's'} · ${modalHost(origin)}`;
     renderStepList(steps, origin);
@@ -385,16 +426,34 @@
     els.finalNote.focus();
   }
 
+  function activeShotMap() {
+    const m = {};
+    for (const id of Object.keys(shotMap)) if (!removedShots.has(id)) m[id] = shotMap[id];
+    return m;
+  }
+
+  function dataUrlToBytes(dataUrl) {
+    const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+    const bin = atob(base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
   async function exportJSON() {
     const resp = await send({ type: 'GET_EXPORT_DATA', finalNote: els.finalNote.value.trim() });
     const data = (resp && resp.data) || { steps: [], app: {} };
-    return JSON.stringify(data, null, 2);
+    const map = activeShotMap();
+    const steps = (data.steps || []).map((st) =>
+      st.shot && map[st.shot.id] ? { ...st, screenshot: map[st.shot.id] } : st
+    );
+    return JSON.stringify({ ...data, steps }, null, 2);
   }
 
   async function exportMarkdown() {
     const resp = await send({ type: 'GET_EXPORT_DATA', finalNote: els.finalNote.value.trim() });
     const data = (resp && resp.data) || { steps: [], app: {} };
-    return window.RedooMarkdown.fromExport(data);
+    return window.RedooMarkdown.fromExport(data, { images: 'embed', imageMap: activeShotMap() });
   }
 
   function toast(text) {
@@ -418,8 +477,8 @@
     }
   }
 
-  function download(text, ext, mime) {
-    const blob = new Blob([text], { type: mime });
+  function downloadBytes(bytes, ext, mime) {
+    const blob = new Blob([bytes], { type: mime });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
@@ -435,19 +494,48 @@
     toast('JSON copied! Paste it into your AI agent, then hit Finish.');
   }
 
-  async function downloadJSON() {
-    download(await exportJSON(), 'json', 'application/json');
-    toast('Downloaded JSON. Hit Finish when you are done.');
-  }
-
   async function copyMarkdown() {
     await writeClipboard(await exportMarkdown());
     toast('Markdown copied! Paste it into your AI agent, then hit Finish.');
   }
 
-  async function downloadMarkdown() {
-    download(await exportMarkdown(), 'md', 'text/markdown');
-    toast('Downloaded Markdown. Hit Finish when you are done.');
+  async function downloadZip() {
+    try {
+      const resp = await send({ type: 'GET_EXPORT_DATA', finalNote: els.finalNote.value.trim() });
+      const data = (resp && resp.data) || { steps: [], app: {} };
+      const map = activeShotMap();
+      const steps = data.steps || [];
+
+      const md = window.RedooMarkdown.fromExport(data, { images: 'files', imageMap: map });
+      // INVARIANT: filename uses the 1-based step number (i+1) over data.steps in order.
+      // ui.js (i+1) and markdown.js (n) MUST use the identical scheme so the
+      // images/step-NN.jpg links in recording.md resolve to the actual zip entries,
+      // and screenshotFile values in recording.json match those same zip entries.
+      const jsonSteps = steps.map((st, i) =>
+        st.shot && map[st.shot.id]
+          ? { ...st, screenshotFile: `images/step-${String(i + 1).padStart(2, '0')}.jpg` }
+          : st
+      );
+      const json = JSON.stringify({ ...data, steps: jsonSteps }, null, 2);
+
+      const files = [
+        { name: 'recording.md', bytes: new TextEncoder().encode(md) },
+        { name: 'recording.json', bytes: new TextEncoder().encode(json) },
+      ];
+      steps.forEach((st, i) => {
+        if (st.shot && map[st.shot.id]) {
+          files.push({
+            name: `images/step-${String(i + 1).padStart(2, '0')}.jpg`,
+            bytes: dataUrlToBytes(map[st.shot.id]),
+          });
+        }
+      });
+
+      downloadBytes(window.RedooZip.buildZip(files), 'zip', 'application/zip');
+      toast('Downloaded .zip. Hit Finish when you are done.');
+    } catch {
+      toast('Export failed — try Copy Markdown instead.');
+    }
   }
 
   // --- public API -------------------------------------------------------------
