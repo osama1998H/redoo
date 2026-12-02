@@ -81,3 +81,21 @@ test('describeIssue renders each kind as one readable line', () => {
   assert.equal(describeIssue({ kind: 'resource', tag: 'img', url: ORIGIN + '/logo.png' }, ORIGIN), "Couldn't load <img> /logo.png");
   assert.equal(describeIssue({ kind: 'console', message: 'oops' }), 'console.error: oops');
 });
+
+test('redactUrl catches camelCase and prefixed secret keys', () => {
+  const out = redactUrl('https://x.test/a?authToken=abc&accessToken=def&clientSecret=ghi&author=bob&page=2');
+  assert.equal(out, 'https://x.test/a?authToken=REDACTED&accessToken=REDACTED&clientSecret=REDACTED&author=bob&page=2');
+});
+
+test('redactUrl redacts hash-router query strings', () => {
+  assert.equal(redactUrl('https://x.test/#/reset?token=abc&step=2'), 'https://x.test/#/reset?token=REDACTED&step=2');
+});
+
+test('redactUrl keeps search terms, slugs and UUIDs', () => {
+  const url = 'https://x.test/p?q=how-to-reset-my-password-2024&id=123e4567-e89b-12d3-a456-426614174000';
+  assert.equal(redactUrl(url), url);
+});
+
+test('normalize collapses multi-line messages to one line', () => {
+  assert.equal(normalize({ kind: 'console', message: 'Warning: x\n    in Foo\n    in Bar' }).message, 'Warning: x in Foo in Bar');
+});

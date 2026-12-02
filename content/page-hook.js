@@ -13,14 +13,30 @@
   const IN_IFRAME = window !== window.top;
   window[HOOK] = true;
 
+  // Throttle error storms (a console.error in a render loop): each distinct
+  // error is reported at most PER_KEY times, and the document at most TOTAL.
+  const PER_KEY = 20;
+  const TOTAL = 300;
+  const seen = new Map();
+  let total = 0;
+
   function emit(entry) {
     if (mode === 'off') return;
+    const key = [entry.kind, entry.method, entry.url, entry.status, entry.message].join('|');
+    const n = (seen.get(key) || 0) + 1;
+    if (n > PER_KEY || total >= TOTAL) return;
+    if (seen.size < 1000) seen.set(key, n);
+    total += 1;
     entry.timestamp = new Date().toISOString();
     if (IN_IFRAME) entry.inIframe = true;
     if (mode === 'pending') {
       if (queue.length < 100) queue.push(entry);
       return;
     }
+    dispatch(entry);
+  }
+
+  function dispatch(entry) {
     try {
       document.dispatchEvent(new CustomEvent('redoo:issue', { detail: JSON.stringify(entry) }));
     } catch {
@@ -30,7 +46,7 @@
 
   document.addEventListener('redoo:ready', () => {
     mode = 'live';
-    while (queue.length) emit(queue.shift());
+    while (queue.length) dispatch(queue.shift());
   });
   document.addEventListener('redoo:off', () => {
     mode = 'off';
@@ -61,13 +77,30 @@
     }
   }
 
+  // console.error('Failed %s: %o', name, obj) — apply format specifiers the way
+  // the console does (%c styling is dropped), then append leftover arguments.
+  function formatConsole(args) {
+    if (typeof args[0] !== 'string' || !args[0].includes('%')) return args.map(fmt).join(' ');
+    let i = 1;
+    const head = args[0].replace(/%([sdifoOjc%])/g, (m, f) => {
+      if (f === '%') return '%';
+      if (i >= args.length) return m;
+      const a = args[i++];
+      if (f === 'c') return '';
+      if (f === 'd' || f === 'i') return String(parseInt(a, 10));
+      if (f === 'f') return String(parseFloat(a));
+      return fmt(a);
+    });
+    return [head, ...args.slice(i).map(fmt)].join(' ');
+  }
+
   // --- console.error ----------------------------------------------------------
   const origError = console.error;
   console.error = function (...args) {
     if (mode !== 'off') {
       try {
         const err = args.find((a) => a instanceof Error);
-        emit({ kind: 'console', message: args.map(fmt).join(' '), stack: err && err.stack });
+        emit({ kind: 'console', message: formatConsole(args), stack: err && err.stack });
       } catch {
         /* ignore */
       }

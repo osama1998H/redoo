@@ -11,11 +11,19 @@
   const MAX_STACK = 1500;
   const MAX_ISSUES_PER_STEP = 25;
 
-  // Query/hash keys whose values are credentials or one-time codes.
+  // Query/hash keys whose values are credentials or one-time codes. Long words
+  // match anywhere in the key (authToken, client_secret); short ones only whole.
   const SENSITIVE_KEY =
-    /(^|[_-])(token|access_token|id_token|refresh_token|auth|authorization|key|apikey|api_key|secret|password|passwd|pwd|session|sessionid|sid|sig|signature|code|otp|jwt|credential|cookie)$/i;
-  // Long opaque values (ids are short; tokens and signatures are long).
-  const OPAQUE_VALUE = /^[A-Za-z0-9._~+/=-]{24,}$/;
+    /token|secret|passw(or)?d|api[_-]?key|signature|credential|session|auth(?!or)|^(key|code|sig|sid|pwd|otp|jwt|cookie|nonce)$/i;
+
+  // Long opaque values look like tokens: letters and digits mixed, no spaces,
+  // dots or slug-style hyphen runs (search terms, slugs and UUIDs stay).
+  function looksOpaque(v) {
+    if (!v || v.length < 24) return false;
+    if (!/^[A-Za-z0-9_~+/=-]+$/.test(v)) return false;
+    if (!/[0-9]/.test(v) || !/[A-Za-z]/.test(v)) return false;
+    return (v.match(/-/g) || []).length < 3;
+  }
 
   function truncate(s, n) {
     s = s == null ? '' : String(s);
@@ -32,7 +40,7 @@
   function redactParams(params) {
     let changed = false;
     for (const [k, v] of [...params.entries()]) {
-      if (SENSITIVE_KEY.test(k) || OPAQUE_VALUE.test(v)) {
+      if (SENSITIVE_KEY.test(k) || looksOpaque(v)) {
         params.set(k, 'REDACTED');
         changed = true;
       }
@@ -52,9 +60,13 @@
     u.username = '';
     u.password = '';
     if (u.search) redactParams(u.searchParams);
-    if (u.hash.includes('=')) {
-      const hp = new URLSearchParams(u.hash.slice(1));
-      if (redactParams(hp)) u.hash = hp.toString();
+    // Hash params (#access_token=…) and hash-router queries (#/reset?token=…).
+    const hash = u.hash.slice(1);
+    if (hash.includes('=')) {
+      const q = hash.indexOf('?');
+      const prefix = q >= 0 ? hash.slice(0, q + 1) : '';
+      const hp = new URLSearchParams(q >= 0 ? hash.slice(q + 1) : hash);
+      if (redactParams(hp)) u.hash = prefix + hp.toString();
     }
     return truncate(u.href, 500);
   }
@@ -65,7 +77,7 @@
   function normalize(raw, base) {
     if (!raw || !KINDS.includes(raw.kind)) return null;
     const out = { kind: raw.kind, count: 1 };
-    if (raw.message) out.message = truncate(redactText(raw.message), MAX_MESSAGE);
+    if (raw.message) out.message = truncate(redactText(String(raw.message).replace(/\s+/g, ' ').trim()), MAX_MESSAGE);
     if (raw.stack) out.stack = truncate(redactText(raw.stack), MAX_STACK);
     if (raw.source) out.source = redactUrl(raw.source, base);
     if (raw.url) out.url = redactUrl(raw.url, base);

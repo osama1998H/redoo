@@ -192,7 +192,13 @@ async function injectInto(tabId) {
   } catch {
     await run({ tabId, frameIds: [0] }); // throws if even the top frame is off-limits
   }
-  await chrome.tabs.sendMessage(tabId, { type: 'ACTIVATE' }).catch(() => {});
+  // If nothing answers, the tab holds a recorder from before the extension was
+  // reloaded or updated, which can't talk to us any more.
+  try {
+    await chrome.tabs.sendMessage(tabId, { type: 'ACTIVATE' });
+  } catch {
+    throw new Error('stale');
+  }
 }
 
 // Try to (re)attach to the recording tab. Returns true if the recorder is live.
@@ -217,17 +223,20 @@ async function markLost(s) {
   setBadge('lost');
 }
 
+const redact = (url) => (url ? self.RedooDiagnostics.redactUrl(url) : url);
+
 async function startRecording(tab) {
   const now = new Date();
+  const startUrl = redact(tab.url);
   statePromise = Promise.resolve({
     ...structuredClone(EMPTY_STATE),
     active: true,
     tabId: tab.id,
-    startUrl: tab.url,
+    startUrl,
     startedAt: now.toISOString(),
     startedAtMs: now.getTime(),
     app: { title: tab.title || '' },
-    steps: [{ step: 1, action: 'navigation', url: tab.url, trigger: 'start', timestamp: now.toISOString() }],
+    steps: [{ step: 1, action: 'navigation', url: startUrl, trigger: 'start', timestamp: now.toISOString() }],
   });
   await saveState();
   await clearShots().catch(() => {});
@@ -235,7 +244,7 @@ async function startRecording(tab) {
     await injectInto(tab.id);
   } catch {
     await endRecording();
-    throw new Error('Redoo can’t access this page. Reload it and try again.');
+    throw new Error('Redoo can’t record this page yet. Reload the page and try again.');
   }
   setBadge('rec');
 }
@@ -261,15 +270,17 @@ function notifyCount(s) {
 
 async function addStep(s, step) {
   step.step = s.steps.length + 1;
+  if (step.url) step.url = redact(step.url);
   s.steps.push(step);
   await saveState();
   notifyCount(s);
   return step.step;
 }
 
-async function recordNavigation(url, trigger) {
+async function recordNavigation(rawUrl, trigger) {
   const s = await getState();
   if (!s.active) return;
+  const url = redact(rawUrl);
   const last = s.steps[s.steps.length - 1];
   // A click that navigates is already a step; skip a repeat of the same URL.
   if (last && last.action === 'navigation' && last.url === url && trigger !== 'reload') return;

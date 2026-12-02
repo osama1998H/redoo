@@ -123,7 +123,13 @@ and full-page navigation, and buttons that trigger each kind of error:
 ```sh
 python3 -m http.server 8765   # then open http://localhost:8765/test/sample-app.html
 node --test test/*.test.mjs   # unit tests: diagnostics, Markdown, ZIP
+test/e2e/run.sh full          # end-to-end in Chrome for Testing (Playwright's build), with screenshots
+test/e2e/run.sh lost          # leaving the site pauses; reopening Redoo resumes
 ```
+
+The end-to-end runs use a copy of the extension with host permissions added,
+because automation can't click the toolbar to grant `activeTab`. The real
+`activeTab` path still needs a manual check in Chrome.
 
 ## Publishing
 

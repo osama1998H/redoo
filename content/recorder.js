@@ -253,6 +253,23 @@
     sendResponse({ ok: true });
   });
 
+  // Back/forward cache: the old document (and this recorder) comes back as it
+  // was, with no new injection. Sync with the background and log the visit.
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    send({ type: 'GET_STATE' }).then((resp) => {
+      if (!resp || !resp.activeForThisTab) {
+        stop();
+        return;
+      }
+      start();
+      if (IS_TOP) {
+        lastHref = location.href;
+        send({ type: 'PAGE_VIEW', url: location.href, trigger: 'back' });
+      }
+    });
+  });
+
   // Fresh page after a navigation: resume silently if this tab is recording.
   send({ type: 'GET_STATE' }).then((resp) => {
     if (resp && resp.activeForThisTab) start();
