@@ -4,6 +4,20 @@
 (() => {
   if (typeof window !== 'undefined' && window.RedooMarkdown) return;
 
+  const Diagnostics =
+    typeof window !== 'undefined' && window.RedooDiagnostics
+      ? window.RedooDiagnostics
+      : typeof require === 'function'
+        ? require('./diagnostics.js')
+        : null;
+
+  function navVerb(trigger) {
+    if (trigger === 'reload') return 'Reload';
+    if (trigger === 'spa') return 'Navigate to';
+    if (trigger === 'back') return 'Go back to';
+    return 'Go to';
+  }
+
   function originFromUrl(url) {
     try {
       return new URL(url).origin;
@@ -43,11 +57,9 @@
   function renderStep(step, origin) {
     const iframe = step.inIframe ? ' _(in iframe)_' : '';
     switch (step.action) {
-      case 'navigation': {
-        const verb =
-          step.trigger === 'reload' ? 'Reload' : step.trigger === 'spa' ? 'Navigate to' : 'Go to';
-        return `**${verb}** ${displayPath(step.url, origin)}${iframe}`;
-      }
+      case 'navigation':
+        if (step.trigger === 'lost') return '**Left for another site** _(not recorded there)_';
+        return `**${navVerb(step.trigger)}** ${displayPath(step.url, origin)}${iframe}`;
       case 'input': {
         const value = step.value == null ? '' : String(step.value);
         return `**Type** "${value}" into \`${step.selector}\`${iframe}`;
@@ -65,20 +77,39 @@
     }
   }
 
-  function subLines(step) {
+  function subLines(step, origin) {
     const out = [];
     for (const fb of step.fallbackSelectors || []) out.push(`   - fallback: \`${fb}\``);
+    if (Diagnostics) {
+      for (const issue of step.issues || []) {
+        out.push(`   - **Error:** ${Diagnostics.describeIssue(issue, origin).replace(/`/g, "'")}`);
+      }
+    }
+    if (step.issuesDropped) out.push(`   - **Error:** …and ${step.issuesDropped} more`);
     if (step.comment && step.comment.trim()) out.push(`   > 💬 ${step.comment.trim()}`);
     return out;
   }
 
+  function errorSummary(steps) {
+    const at = [];
+    let n = 0;
+    (steps || []).forEach((st, i) => {
+      const k = (st.issues || []).length;
+      if (k) {
+        n += k;
+        at.push(i + 1);
+      }
+    });
+    if (!n) return '';
+    const where = at.length === 1 ? `step ${at[0]}` : `steps ${at.slice(0, -1).join(', ')} and ${at[at.length - 1]}`;
+    return `**Errors captured:** ${n}, right after ${where}`;
+  }
+
   function describeStep(step, origin) {
     switch (step.action) {
-      case 'navigation': {
-        const verb =
-          step.trigger === 'reload' ? 'Reload' : step.trigger === 'spa' ? 'Navigate to' : 'Go to';
-        return `${verb} ${displayPath(step.url, origin)}`;
-      }
+      case 'navigation':
+        if (step.trigger === 'lost') return 'Left for another site (not recorded there)';
+        return `${navVerb(step.trigger)} ${displayPath(step.url, origin)}`;
       case 'input': {
         const value = step.value == null ? '' : String(step.value);
         return `Type "${value}" into ${step.selector}`;
@@ -141,6 +172,11 @@
       lines.push('');
       lines.push(`**App:** ${meta.join(' · ')}`);
     }
+    const errs = errorSummary(data.steps);
+    if (errs) {
+      lines.push('');
+      lines.push(errs);
+    }
 
     // Steps.
     lines.push('');
@@ -150,7 +186,7 @@
     for (const step of data.steps || []) {
       n += 1;
       lines.push(`${n}. ${renderStep(step, origin)}`);
-      for (const sub of subLines(step)) lines.push(sub);
+      for (const sub of subLines(step, origin)) lines.push(sub);
       const img = imageLine(step, n, opts);
       if (img) lines.push(img);
     }
@@ -159,7 +195,9 @@
     lines.push('');
     lines.push(
       '*Replay in order. Use the fallback selector if the primary doesn\'t match. ' +
-        'Lines beginning with `>` are notes on what\'s wrong.*'
+        'Lines beginning with `>` are notes on what\'s wrong. **Error** lines are console ' +
+        'errors and failed requests seen right after that step. Secret-looking URL values ' +
+        'are replaced with REDACTED.*'
     );
 
     return lines.join('\n') + '\n';
