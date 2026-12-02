@@ -19,136 +19,187 @@
 
   const Z = 2147483647;
   const SVG = (inner) =>
-    `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+    `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
   const ICONS = {
-    route: SVG('<circle cx="6" cy="18.5" r="2.1" fill="currentColor" stroke="none"/><circle cx="18" cy="5.5" r="2.1" fill="currentColor" stroke="none"/><path d="M8 18.5h4.5a3.5 3.5 0 0 0 0-7h-1a3.5 3.5 0 0 1 0-7h4.5"/>'),
-    stop: SVG('<rect x="6" y="6" width="12" height="12" rx="2"/>'),
     message: SVG('<path d="M20 4H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3v4l4-4h9a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1z"/>'),
     x: SVG('<path d="M6 6l12 12M18 6 6 18"/>'),
-    copy: SVG('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),
-    code: SVG('<path d="M8 9l-3 3 3 3M16 9l3 3-3 3"/>'),
-    download: SVG('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>'),
-    play: SVG('<path d="M7 5l11 7-11 7z"/>'),
-    check: SVG('<path d="M5 12l5 5 9-11"/>'),
-    arrowRight: SVG('<path d="M5 12h14M13 6l6 6-6 6"/>'),
-    cursorText: SVG('<path d="M12 6v12M9 6h6M9 18h6"/>'),
-    cornerDownLeft: SVG('<path d="M20 5v6a3 3 0 0 1-3 3H5"/><path d="M9 10l-4 4 4 4"/>'),
-    pointer: SVG('<path d="M6 3l15 7-7 2-2 7z"/>'),
   };
+
+  // Colour roles: graphite for controls, paper for surfaces, amber only as the
+  // highlighter on page elements, red only for "recording" and for errors.
   const STYLE = `
-    :host { all: initial; }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    svg { width: 1.3em; height: 1.3em; display: inline-block; vertical-align: -0.22em; flex: none; }
-    button { cursor: pointer; border: none; border-radius: 8px; font-size: 12px; font-weight: 500; padding: 8px 12px; background: #1E2024; color: #ECECEE; display: inline-flex; align-items: center; gap: 6px; }
-    button:hover { background: #26282E; }
-    textarea { width: 100%; background: #0F1113; color: #ECECEE; border: 1px solid rgba(255,255,255,0.11); border-radius: 9px; padding: 10px 11px; font-size: 12.5px; font-family: inherit; resize: vertical; min-height: 62px; outline: none; }
-    textarea:focus { border-color: #D9A23C; }
+    :host {
+      all: initial;
+      --ink: #23262B;
+      --on-ink: #F2F2EF;
+      --sheet: #FBFBF9;
+      --text: #1E2125;
+      --muted: #676B72;
+      --rule: #DCDED8;
+      --hover: #EFF0EC;
+      --btn: #23262B;
+      --on-btn: #F7F7F4;
+      --amber: #D9A23C;
+      --amber-ink: #2A1D05;
+      --red: #C9332A;
+      --red-wash: rgba(201, 51, 42, 0.07);
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :host {
+        --sheet: #212327;
+        --text: #E8E9E5;
+        --muted: #9A9EA5;
+        --rule: #383B41;
+        --hover: #2A2D32;
+        --btn: #E8E9E5;
+        --on-btn: #1B1D20;
+        --red: #F06A5F;
+        --red-wash: rgba(240, 106, 95, 0.10);
+      }
+    }
+    * { box-sizing: border-box; font-family: var(--sans); }
+    svg { width: 1.15em; height: 1.15em; display: inline-block; flex: none; }
+    button { cursor: pointer; border: none; background: none; color: inherit; font: 500 12.5px/1 var(--sans); display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 6px; }
+    button:focus-visible, textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+    textarea { display: block; width: 100%; background: var(--sheet); color: var(--text); border: 1px solid var(--rule); border-radius: 8px; padding: 9px 10px; font: 13px/1.45 var(--sans); resize: vertical; min-height: 64px; outline: none; }
+    textarea:focus { border-color: var(--muted); }
+    textarea::placeholder { color: var(--muted); }
 
-    .widget { position: fixed; right: 20px; bottom: 20px; z-index: ${Z}; display: none; align-items: center; gap: 9px; background: #16181B; color: #ECECEE; border: 1px solid rgba(255,255,255,0.10); border-radius: 999px; padding: 7px 8px 7px 13px; font-size: 12px; cursor: grab; user-select: none; }
+    /* Recording widget: always graphite so it reads on light and dark pages. */
+    .widget { position: fixed; right: 20px; bottom: 20px; z-index: ${Z}; display: none; align-items: center; gap: 10px; height: 36px; padding: 0 4px 0 13px; background: var(--ink); color: var(--on-ink); border-radius: 18px; font: 500 12.5px/1 var(--sans); cursor: grab; user-select: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 8px 24px rgba(0,0,0,0.22), 0 1px 3px rgba(0,0,0,0.18); }
     .widget.visible { display: flex; }
-    .widget .dot { width: 9px; height: 9px; border-radius: 50%; background: #F0574E; animation: redoo-pulse 1.2s ease-in-out infinite; flex: none; }
-    .widget .route-ic { color: #D9A23C; font-size: 15px; display: inline-flex; }
-    .widget .count { min-width: 46px; }
-    .widget .stop { background: #F0574E; color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12px; }
-    .widget .stop:hover { background: #F2675F; }
-    @keyframes redoo-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+    .widget .rec { width: 8px; height: 8px; border-radius: 50%; background: #E5483D; box-shadow: 0 0 0 3px rgba(229,72,61,0.22); animation: redoo-pulse 1.6s ease-in-out infinite; flex: none; }
+    .widget .count { font-variant-numeric: tabular-nums; }
+    .widget .errs { display: none; color: #FF8F84; font-variant-numeric: tabular-nums; }
+    .widget .errs.on { display: inline; }
+    .widget .stop { height: 28px; padding: 0 12px 0 10px; border-radius: 14px; background: var(--on-ink); color: var(--ink); }
+    .widget .stop:hover { background: #FFFFFF; }
+    .widget .stop .sq { width: 8px; height: 8px; border-radius: 1.5px; background: #E5483D; }
+    @keyframes redoo-pulse { 50% { opacity: .35; } }
 
-    .hover-box { position: fixed; z-index: ${Z - 1}; border: 2px solid #D9A23C; background: rgba(217,162,60,0.10); border-radius: 5px; pointer-events: none; display: none; }
-    .hover-label { position: absolute; top: -22px; left: -2px; background: #D9A23C; color: #2A1D05; font-size: 11px; padding: 2px 7px; border-radius: 4px; white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
-    .flash-box { position: fixed; z-index: ${Z - 1}; border: 2px solid #D9A23C; background: rgba(217,162,60,0.18); border-radius: 5px; pointer-events: none; opacity: 0; }
-    .flash-box.flash { animation: redoo-flash .6s ease-out; }
-    @keyframes redoo-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+    /* Highlighter marks on the page. */
+    .hover-box { position: fixed; z-index: ${Z - 1}; outline: 2px solid var(--amber); outline-offset: 1px; background: rgba(217,162,60,0.08); border-radius: 4px; pointer-events: none; display: none; }
+    .hover-label { position: absolute; bottom: calc(100% + 6px); left: -3px; background: var(--amber); color: var(--amber-ink); font: 500 11.5px/1 var(--sans); padding: 4px 7px; border-radius: 4px; white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+    .flash-box { position: fixed; z-index: ${Z - 1}; background: rgba(217,162,60,0.32); outline: 2px solid var(--amber); outline-offset: 1px; border-radius: 4px; pointer-events: none; opacity: 0; }
+    .flash-box.flash { animation: redoo-flash .5s ease-out; }
+    @keyframes redoo-flash { from { opacity: 1; } to { opacity: 0; } }
 
-    .chip { position: fixed; z-index: ${Z}; display: none; align-items: center; gap: 7px; background: #16181B; color: #ECECEE; font-size: 12px; padding: 6px 11px; border-radius: 999px; cursor: pointer; border: 1px solid rgba(255,255,255,0.10); user-select: none; }
-    .chip svg { color: #D9A23C; font-size: 15px; }
-    .chip:hover { background: #1E2024; }
+    .chip { position: fixed; z-index: ${Z}; display: none; align-items: center; gap: 6px; height: 28px; padding: 0 11px 0 9px; background: var(--ink); color: var(--on-ink); border-radius: 14px; font: 500 12px/1 var(--sans); cursor: pointer; user-select: none; box-shadow: 0 4px 14px rgba(0,0,0,0.2); }
+    .chip svg { color: var(--amber); }
+    .chip:hover { background: #30343A; }
 
-    .popover { position: fixed; z-index: ${Z}; display: none; width: 270px; background: #16181B; border: 1px solid rgba(255,255,255,0.10); border-radius: 12px; padding: 10px; }
-    .popover-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
-    .popover .save { background: #D9A23C; color: #2A1D05; }
-    .popover .save:hover { background: #E2AE4F; }
+    .popover { position: fixed; z-index: ${Z}; display: none; width: 280px; background: var(--sheet); color: var(--text); border-radius: 10px; padding: 10px; box-shadow: 0 0 0 1px var(--rule), 0 12px 32px rgba(0,0,0,0.2); }
+    .popover-actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+    .popover .popover-actions button { height: 30px; font-size: 12.5px; }
 
-    .overlay { position: fixed; inset: 0; z-index: ${Z}; display: none; background: rgba(8,9,11,0.64); align-items: center; justify-content: center; }
-    .overlay.visible { display: flex; }
-    .modal { width: 444px; max-width: calc(100vw - 40px); background: #16181B; color: #ECECEE; border: 1px solid rgba(255,255,255,0.10); border-radius: 16px; padding: 20px; }
-    .modal-head { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 16px; }
-    .modal-logo { width: 30px; height: 30px; border-radius: 8px; background: #D9A23C; color: #2A1D05; display: flex; align-items: center; justify-content: center; flex: none; font-size: 17px; }
-    .modal-title { font-size: 16px; font-weight: 500; color: #ECECEE; }
-    .modal-sub { font-size: 12px; color: #9A9CA1; margin-top: 1px; }
-    .modal-close { margin-left: auto; background: transparent; color: #7E8187; padding: 2px; font-size: 18px; }
-    .modal-close:hover { background: transparent; color: #C7C9CD; }
-    .modal textarea { margin-bottom: 16px; }
+    .btn { height: 32px; padding: 0 12px; border: 1px solid var(--rule); color: var(--text); }
+    .btn:hover { background: var(--hover); }
+    .btn-primary { height: 36px; padding: 0 14px; background: var(--btn); color: var(--on-btn); border: none; font-size: 13px; }
+    .btn-primary:hover { opacity: .9; }
+    .btn-text { height: 32px; padding: 0 4px; color: var(--muted); }
+    .btn-text:hover { color: var(--text); }
+    .btn-text.danger:hover { color: var(--red); }
 
-    .step-list { background: #121417; border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 4px; margin-bottom: 16px; max-height: 190px; overflow: auto; }
-    .step { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; }
-    .step:hover { background: #1E2024; }
-    .step-idx { width: 19px; height: 19px; border-radius: 50%; background: #22242A; color: #9A9CA1; font-size: 11px; display: flex; align-items: center; justify-content: center; flex: none; }
-    .step-ic { color: #6E7177; font-size: 15px; display: inline-flex; flex: none; }
-    .step-label { font-size: 12.5px; color: #D7D8DA; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .step-note { color: #D9A23C; font-size: 14px; display: inline-flex; flex: none; }
+    /* Review sheet, docked right so the page stays in view. */
+    .overlay { position: fixed; inset: 0; z-index: ${Z}; display: none; background: rgba(18,20,23,0.28); }
+    .overlay.visible { display: block; }
+    .sheet { position: absolute; top: 12px; right: 12px; bottom: 12px; width: 440px; max-width: calc(100vw - 24px); display: flex; flex-direction: column; background: var(--sheet); color: var(--text); border-radius: 12px; box-shadow: 0 0 0 1px var(--rule), 0 24px 64px rgba(0,0,0,0.28); overflow: hidden; animation: redoo-in .18s ease-out; }
+    @keyframes redoo-in { from { transform: translateX(14px); opacity: 0; } }
+    .sheet-head { display: flex; align-items: flex-start; gap: 12px; padding: 18px 20px 14px; border-bottom: 1px solid var(--rule); }
+    .sheet-title { font: 600 16px/1.25 var(--sans); }
+    .sheet-sub { font: 12.5px/1.4 var(--sans); color: var(--muted); margin-top: 3px; }
+    .sheet-sub .err { color: var(--red); }
+    .close { margin-left: auto; width: 28px; height: 28px; color: var(--muted); font-size: 16px; }
+    .close:hover { color: var(--text); background: var(--hover); }
 
-    .primary { width: 100%; justify-content: center; background: #D9A23C; color: #2A1D05; border-radius: 9px; padding: 11px; font-size: 13px; margin-bottom: 8px; }
-    .primary:hover { background: #E2AE4F; }
-    .sec-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px; }
-    .sec { justify-content: center; background: transparent; border: 1px solid rgba(255,255,255,0.13); color: #C7C9CD; padding: 8px; border-radius: 8px; }
-    .sec:hover { background: #1E2024; }
-    .modal-foot { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 14px; }
-    .ghost { background: transparent; color: #C7C9CD; padding: 7px 0; }
-    .ghost:hover { background: transparent; color: #ECECEE; }
-    .danger { background: transparent; border: 1px solid rgba(240,87,78,0.34); color: #F2756D; padding: 7px 14px; border-radius: 8px; }
-    .danger:hover { background: rgba(240,87,78,0.08); }
-    .toast { display: none; color: #D9A23C; font-size: 12px; margin: 10px 0 0; }
-    .thumb-wrap { position: relative; flex: none; margin-left: 4px; }
-    .thumb { height: 30px; width: auto; max-width: 64px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.14); object-fit: cover; cursor: zoom-in; display: block; }
-    .thumb-x { position: absolute; top: -7px; right: -7px; width: 17px; height: 17px; padding: 0; border-radius: 50%; background: #F0574E; color: #fff; display: flex; align-items: center; justify-content: center; }
-    .thumb-x:hover { background: #F2675F; }
-    .thumb-x svg { width: 11px; height: 11px; }
-    .lightbox { position: fixed; inset: 0; z-index: ${Z}; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.85); cursor: zoom-out; }
-    .lightbox img { max-width: 92vw; max-height: 92vh; border-radius: 8px; box-shadow: 0 8px 40px rgba(0,0,0,0.6); }
+    .steps { flex: 1; overflow: auto; padding: 14px 20px 6px; }
+    .step { position: relative; display: grid; grid-template-columns: 26px 1fr auto; column-gap: 12px; padding-bottom: 14px; }
+    .step::before { content: ""; position: absolute; left: 12.5px; top: 0; bottom: 0; width: 1px; background: var(--rule); }
+    .step:first-child::before { top: 13px; }
+    .step:last-child::before { bottom: auto; height: 13px; }
+    .step:only-child::before { display: none; }
+    .num { position: relative; z-index: 1; width: 26px; height: 26px; border-radius: 50%; background: var(--sheet); border: 1px solid var(--rule); color: var(--muted); font: 600 11.5px/1 var(--sans); font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; }
+    .step.has-issues .num { border-color: var(--red); color: var(--red); }
+    .body { min-width: 0; padding-top: 4px; }
+    .label { font: 13px/1.45 var(--sans); overflow-wrap: anywhere; }
+    .detail { font: 11.5px/1.5 var(--code); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+    .comment { margin-top: 6px; padding-left: 9px; border-left: 2px solid var(--amber); font: 12.5px/1.45 var(--sans); }
+    .issue { margin-top: 6px; padding: 5px 8px; border-radius: 6px; background: var(--red-wash); color: var(--red); font: 11.5px/1.45 var(--code); overflow-wrap: anywhere; }
+    .lost .label { color: var(--muted); }
+
+    .thumb-wrap { position: relative; margin-top: 2px; }
+    .thumb { display: block; width: 64px; height: 40px; object-fit: cover; object-position: top left; border-radius: 4px; border: 1px solid var(--rule); cursor: zoom-in; }
+    .thumb-x { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: var(--sheet); color: var(--muted); box-shadow: 0 0 0 1px var(--rule); font-size: 11px; opacity: 0; }
+    .thumb-wrap:hover .thumb-x, .thumb-x:focus-visible { opacity: 1; }
+    .thumb-x:hover { color: var(--red); }
+
+    .foot { border-top: 1px solid var(--rule); padding: 14px 20px 14px; }
+    .field-label { display: block; font: 600 13px/1.3 var(--sans); margin-bottom: 2px; }
+    .field-hint { font: 12px/1.4 var(--sans); color: var(--muted); margin-bottom: 8px; }
+    .actions { display: flex; gap: 6px; margin-top: 12px; }
+    .actions .btn-primary { flex: 1; }
+    .actions .btn { height: 36px; }
+    .foot-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+    .status { margin: 10px 0 0; font: 12.5px/1.4 var(--sans); color: var(--text); }
+    .status:empty { display: none; }
+
+    .lightbox { position: fixed; inset: 0; z-index: ${Z}; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.82); cursor: zoom-out; }
+    .lightbox img { max-width: 92vw; max-height: 92vh; border-radius: 6px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .widget .rec { animation: none; }
+      .sheet { animation: none; }
+      .flash-box.flash { animation-duration: .01s; }
+    }
   `;
 
   const MARKUP = `
-    <div class="widget" id="widget">
-      <span class="dot"></span>
-      <span class="route-ic">${ICONS.route}</span>
+    <div class="widget" id="widget" title="Drag to move">
+      <span class="rec" aria-hidden="true"></span>
       <span class="count" id="count">0 steps</span>
-      <button class="stop" id="stopBtn" title="Stop and export the recording">${ICONS.stop}Stop</button>
+      <span class="errs" id="errs"></span>
+      <button class="stop" id="stopBtn" title="Stop and review the recording"><span class="sq"></span>Stop</button>
     </div>
     <div class="hover-box" id="hoverBox"><span class="hover-label" id="hoverLabel"></span></div>
     <div class="flash-box" id="flashBox"></div>
-    <div class="chip" id="chip">${ICONS.message}Add note</div>
+    <div class="chip" id="chip" role="button" tabindex="0">${ICONS.message}Add a note</div>
     <div class="popover" id="popover">
-      <textarea id="noteText" placeholder="Note for this step… e.g. this button does nothing"></textarea>
+      <textarea id="noteText" placeholder="What happened at this step? e.g. nothing happens on click"></textarea>
       <div class="popover-actions">
-        <button id="noteCancel">Cancel</button>
-        <button class="save" id="noteSave">Save note</button>
+        <button class="btn" id="noteCancel">Cancel</button>
+        <button class="btn-primary" id="noteSave">Save note</button>
       </div>
     </div>
     <div class="overlay" id="overlay">
-      <div class="modal">
-        <div class="modal-head">
-          <span class="modal-logo">${ICONS.route}</span>
+      <div class="sheet" role="dialog" aria-labelledby="sheetTitle">
+        <div class="sheet-head">
           <div>
-            <div class="modal-title">Export recording</div>
-            <div class="modal-sub" id="exportSubtitle"></div>
+            <div class="sheet-title" id="sheetTitle">Review recording</div>
+            <div class="sheet-sub" id="exportSubtitle"></div>
           </div>
-          <button class="modal-close" id="closeBtn" aria-label="Close">${ICONS.x}</button>
+          <button class="close" id="closeBtn" aria-label="Close and keep recording">${ICONS.x}</button>
         </div>
-        <div class="step-list" id="stepList"></div>
-        <textarea id="finalNote" placeholder="What's wrong, and what should the agent fix?"></textarea>
-        <button class="primary" id="copyMdBtn">${ICONS.copy}Copy Markdown</button>
-        <div class="sec-row">
-          <button class="sec" id="copyJsonBtn">${ICONS.code}Copy JSON</button>
-          <button class="sec" id="downloadZipBtn">${ICONS.download}.zip</button>
+        <div class="steps" id="stepList"></div>
+        <div class="foot">
+          <label class="field-label" for="finalNote">What went wrong?</label>
+          <div class="field-hint">Say what you expected and what the agent should fix. The first line becomes the title.</div>
+          <textarea id="finalNote" placeholder="Deleting an order leaves the row in the table"></textarea>
+          <div class="actions">
+            <button class="btn-primary" id="copyMdBtn">Copy as Markdown</button>
+            <button class="btn" id="copyJsonBtn">Copy JSON</button>
+            <button class="btn" id="downloadZipBtn">Download .zip</button>
+          </div>
+          <p class="status" id="toast" role="status"></p>
+          <div class="foot-row">
+            <button class="btn-text" id="resumeBtn">Keep recording</button>
+            <button class="btn-text danger" id="finishBtn">Clear recording</button>
+          </div>
         </div>
-        <div class="modal-foot">
-          <button class="ghost" id="resumeBtn">${ICONS.play}Resume</button>
-          <button class="danger" id="finishBtn">${ICONS.check}Finish</button>
-        </div>
-        <p class="toast" id="toast"></p>
       </div>
     </div>
-    <div class="lightbox" id="lightbox"><img id="lightboxImg" alt="Step screenshot"></div>
+    <div class="lightbox" id="lightbox"><img id="lightboxImg" alt="Screenshot of this step"></div>
   `;
 
   let host = null;
@@ -221,6 +272,15 @@
     els.downloadZipBtn.addEventListener('click', downloadZip);
     els.lightbox.addEventListener('click', () => (els.lightbox.style.display = 'none'));
     els.closeBtn.addEventListener('click', hideOverlay);
+    els.overlay.addEventListener('click', (e) => {
+      if (e.target === els.overlay) hideOverlay();
+    });
+    els.overlay.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') hideOverlay();
+    });
+    els.chip.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') openPopover();
+    });
     els.resumeBtn.addEventListener('click', hideOverlay);
     els.finishBtn.addEventListener('click', () => send({ type: 'END_RECORDING' }));
     makeDraggable();
@@ -348,13 +408,6 @@
 
   // --- export panel -----------------------------------------------------------
 
-  const ACTION_ICON = {
-    navigation: 'arrowRight',
-    input: 'cursorText',
-    keypress: 'cornerDownLeft',
-    click: 'pointer',
-  };
-
   function modalHost(origin) {
     try {
       return new URL(origin).host;
@@ -363,29 +416,57 @@
     }
   }
 
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
   function renderStepList(steps, origin) {
     panelSteps = steps;
     panelOrigin = origin;
     els.stepList.innerHTML = '';
     steps.forEach((step, i) => {
+      const issues = step.issues || [];
       const row = document.createElement('div');
       row.className = 'step';
-      const idx = document.createElement('span');
-      idx.className = 'step-idx';
-      idx.textContent = String(i + 1);
-      const ic = document.createElement('span');
-      ic.className = 'step-ic';
-      ic.innerHTML = ICONS[ACTION_ICON[step.action] || 'arrowRight'];
-      const label = document.createElement('span');
-      label.className = 'step-label';
+      if (issues.length) row.classList.add('has-issues');
+      if (step.trigger === 'lost') row.classList.add('lost');
+
+      const num = document.createElement('span');
+      num.className = 'num';
+      num.textContent = String(i + 1);
+
+      const body = document.createElement('div');
+      body.className = 'body';
+      const label = document.createElement('div');
+      label.className = 'label';
       label.textContent = window.RedooMarkdown.describeStep(step, origin);
-      row.append(idx, ic, label);
-      if (step.comment && step.comment.trim()) {
-        const note = document.createElement('span');
-        note.className = 'step-note';
-        note.innerHTML = ICONS.message;
-        row.appendChild(note);
+      body.appendChild(label);
+      if (step.action === 'click' && step.selector) {
+        const detail = document.createElement('div');
+        detail.className = 'detail';
+        detail.textContent = step.selector;
+        detail.title = step.selector;
+        body.appendChild(detail);
       }
+      if (step.comment && step.comment.trim()) {
+        const c = document.createElement('div');
+        c.className = 'comment';
+        c.textContent = step.comment.trim();
+        body.appendChild(c);
+      }
+      for (const issue of issues) {
+        const line = document.createElement('div');
+        line.className = 'issue';
+        line.textContent = window.RedooDiagnostics.describeIssue(issue, origin);
+        body.appendChild(line);
+      }
+      if (step.issuesDropped) {
+        const more = document.createElement('div');
+        more.className = 'issue';
+        more.textContent = `…and ${step.issuesDropped} more`;
+        body.appendChild(more);
+      }
+
+      row.append(num, body);
+
       const shotId = step.shot && step.shot.id;
       if (shotId && shotMap[shotId] && !removedShots.has(shotId)) {
         const wrap = document.createElement('span');
@@ -393,11 +474,13 @@
         const thumb = document.createElement('img');
         thumb.className = 'thumb';
         thumb.src = shotMap[shotId];
+        thumb.alt = `Screenshot of step ${i + 1}`;
         thumb.addEventListener('click', () => openLightbox(shotMap[shotId]));
         const rm = document.createElement('button');
         rm.className = 'thumb-x';
         rm.innerHTML = ICONS.x;
-        rm.title = 'Remove this screenshot from the export';
+        rm.title = 'Leave this screenshot out of the export';
+        rm.setAttribute('aria-label', rm.title);
         rm.addEventListener('click', (ev) => {
           ev.stopPropagation();
           removedShots.add(shotId);
@@ -427,10 +510,16 @@
     const shotsResp = await send({ type: 'GET_SHOTS' });
     shotMap = (shotsResp && shotsResp.shots) || {};
     removedShots = new Set();
-    const n = steps.length;
-    els.exportSubtitle.textContent = `${n} step${n === 1 ? '' : 's'} · ${modalHost(origin)}`;
+    const issueCount = window.RedooDiagnostics.countIssues(steps);
+    els.exportSubtitle.textContent = `${plural(steps.length, 'step')} on ${modalHost(origin)}`;
+    if (issueCount) {
+      const err = document.createElement('span');
+      err.className = 'err';
+      err.textContent = `, ${plural(issueCount, 'error')} captured`;
+      els.exportSubtitle.appendChild(err);
+    }
     renderStepList(steps, origin);
-    els.toast.style.display = 'none';
+    els.toast.textContent = '';
     els.overlay.classList.add('visible');
     els.finalNote.focus();
   }
@@ -467,7 +556,6 @@
 
   function toast(text) {
     els.toast.textContent = text;
-    els.toast.style.display = 'block';
   }
 
   async function writeClipboard(text) {
@@ -500,12 +588,12 @@
 
   async function copyJSON() {
     await writeClipboard(await exportJSON());
-    toast('JSON copied! Paste it into your AI agent, then hit Finish.');
+    toast('JSON copied. Paste it into your agent, then clear the recording.');
   }
 
   async function copyMarkdown() {
     await writeClipboard(await exportMarkdown());
-    toast('Markdown copied! Paste it into your AI agent, then hit Finish.');
+    toast('Markdown copied. Paste it into your agent, then clear the recording.');
   }
 
   async function downloadZip() {
@@ -541,9 +629,9 @@
       });
 
       downloadBytes(window.RedooZip.buildZip(files), 'zip', 'application/zip');
-      toast('Downloaded .zip. Hit Finish when you are done.');
+      toast('Downloaded the .zip. Clear the recording when you’re done.');
     } catch {
-      toast('Export failed — try Copy Markdown instead.');
+      toast('Couldn’t build the .zip. Copy as Markdown still works.');
     }
   }
 
@@ -567,9 +655,11 @@
     closePopover();
   }
 
-  function updateCount(n) {
+  function updateCount(n, issues) {
     if (!host) return;
-    els.count.textContent = `${n} step${n === 1 ? '' : 's'}`;
+    els.count.textContent = plural(n, 'step');
+    els.errs.textContent = issues ? plural(issues, 'error') : '';
+    els.errs.classList.toggle('on', !!issues);
   }
 
   function ownsEvent(e) {

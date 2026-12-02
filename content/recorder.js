@@ -34,10 +34,55 @@
   function addStep(step, onAdded) {
     send({ type: 'ADD_STEP', step }).then((resp) => {
       if (resp && resp.ok) {
-        window.RedooUI.updateCount(resp.count);
+        window.RedooUI.updateCount(resp.count, resp.issues);
         if (onAdded) onAdded(resp.stepIndex);
       }
     });
+  }
+
+  // --- page diagnostics (from page-hook.js in the MAIN world) -----------------
+
+  function onIssue(e) {
+    if (!active || typeof e.detail !== 'string') return;
+    let raw;
+    try {
+      raw = JSON.parse(e.detail);
+    } catch {
+      return;
+    }
+    const issue = window.RedooDiagnostics.normalize(raw, location.href);
+    if (issue) send({ type: 'ADD_ISSUE', issue });
+  }
+
+  // --- navigations --------------------------------------------------------------
+  // Full page loads are reported once per document by the freshly injected
+  // recorder; same-document (SPA) route changes by watching location.href.
+
+  let lastHref = location.href;
+  let hrefTimer = null;
+  let pageViewSent = false;
+
+  function navType() {
+    const nav = performance.getEntriesByType('navigation')[0];
+    if (!nav) return 'load';
+    if (nav.type === 'reload') return 'reload';
+    if (nav.type === 'back_forward') return 'back';
+    return 'load';
+  }
+
+  function reportPageView(startedAtMs) {
+    if (!IS_TOP || pageViewSent) return;
+    pageViewSent = true;
+    // Only documents that loaded after the recording started are new steps.
+    if (startedAtMs && performance.timeOrigin < startedAtMs) return;
+    send({ type: 'PAGE_VIEW', url: location.href, trigger: navType() });
+  }
+
+  function checkHref() {
+    if (!active || location.href === lastHref) return;
+    lastHref = location.href;
+    flushPendingInput();
+    send({ type: 'PAGE_VIEW', url: location.href, trigger: 'spa' });
   }
 
   // --- input buffering --------------------------------------------------------
@@ -144,13 +189,20 @@
     ['keydown', onKeydown],
     ['focusout', onFocusOut],
     ['pagehide', onPageHide],
+    ['popstate', checkHref],
+    ['hashchange', checkHref],
   ];
 
   function start() {
     if (active) return;
     active = true;
     for (const [type, fn] of LISTENERS) window.addEventListener(type, fn, true);
+    document.addEventListener('redoo:issue', onIssue);
+    document.dispatchEvent(new CustomEvent('redoo:ready'));
     if (IS_TOP) {
+      lastHref = location.href;
+      hrefTimer = setInterval(checkHref, 400);
+      if (window.navigation) window.navigation.addEventListener('currententrychange', checkHref);
       window.RedooUI.show();
       send({
         type: 'SET_APP_INFO',
@@ -162,7 +214,9 @@
         },
       });
       send({ type: 'GET_STATE' }).then((resp) => {
-        if (resp) window.RedooUI.updateCount(resp.stepCount);
+        if (!resp) return;
+        window.RedooUI.updateCount(resp.stepCount, resp.issueCount);
+        reportPageView(resp.startedAtMs);
       });
     }
   }
@@ -172,6 +226,10 @@
     active = false;
     pendingInput = null;
     for (const [type, fn] of LISTENERS) window.removeEventListener(type, fn, true);
+    document.removeEventListener('redoo:issue', onIssue);
+    document.dispatchEvent(new CustomEvent('redoo:off'));
+    clearInterval(hrefTimer);
+    if (window.navigation) window.navigation.removeEventListener('currententrychange', checkHref);
     if (IS_TOP) window.RedooUI.hide();
   }
 
@@ -179,18 +237,37 @@
     switch (msg.type) {
       case 'ACTIVATE':
         start();
+        // The page hook may have been (re)injected after we started listening.
+        document.dispatchEvent(new CustomEvent('redoo:ready'));
         break;
       case 'DEACTIVATE':
         stop();
         break;
       case 'STEP_COUNT':
-        if (IS_TOP) window.RedooUI.updateCount(msg.count);
+        if (IS_TOP) window.RedooUI.updateCount(msg.count, msg.issues);
         break;
       case 'SHOW_EXPORT_PANEL':
         if (IS_TOP) window.RedooUI.showExportPanel();
         break;
     }
     sendResponse({ ok: true });
+  });
+
+  // Back/forward cache: the old document (and this recorder) comes back as it
+  // was, with no new injection. Sync with the background and log the visit.
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    send({ type: 'GET_STATE' }).then((resp) => {
+      if (!resp || !resp.activeForThisTab) {
+        stop();
+        return;
+      }
+      start();
+      if (IS_TOP) {
+        lastHref = location.href;
+        send({ type: 'PAGE_VIEW', url: location.href, trigger: 'back' });
+      }
+    });
   });
 
   // Fresh page after a navigation: resume silently if this tab is recording.

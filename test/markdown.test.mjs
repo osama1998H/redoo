@@ -113,3 +113,29 @@ test('a shot missing from imageMap (e.g. removed) produces no image line', () =>
   const md = fromExport(withShot('abc'), { images: 'files', imageMap: {} });
   assert.doesNotMatch(md, /images\/step-/);
 });
+
+test('issues render as Error lines under their step, with a summary up top', () => {
+  const data = structuredClone(FIXTURE);
+  data.steps[3].issues = [
+    { kind: 'network', method: 'DELETE', url: 'https://app.example.com/api/orders/42', status: 500, count: 1 },
+    { kind: 'exception', message: 'TypeError: row is undefined', source: 'https://app.example.com/app.js:9:3', count: 2 },
+  ];
+  data.steps[3].issuesDropped = 4;
+  const md = fromExport(data);
+  assert.match(md, /^\*\*Errors captured:\*\* 2, right after step 4$/m);
+  assert.match(md, /^   - \*\*Error:\*\* Request DELETE \/api\/orders\/42 returned 500$/m);
+  assert.match(md, /^   - \*\*Error:\*\* Uncaught TypeError: row is undefined at \/app\.js:9:3 \(×2\)$/m);
+  assert.match(md, /^   - \*\*Error:\*\* …and 4 more$/m);
+});
+
+test('no error summary when nothing went wrong', () => {
+  assert.doesNotMatch(fromExport(FIXTURE), /Errors captured/);
+});
+
+test('lost-access and back navigations read naturally', () => {
+  assert.equal(describeStep({ action: 'navigation', trigger: 'lost', url: null }), 'Left for another site (not recorded there)');
+  assert.equal(
+    describeStep({ action: 'navigation', trigger: 'back', url: 'https://app.example.com/a' }, 'https://app.example.com'),
+    'Go back to /a'
+  );
+});

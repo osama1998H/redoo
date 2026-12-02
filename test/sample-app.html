@@ -25,6 +25,22 @@
   <a href="sample-page2.html" id="nav-page2">Page 2 (full navigation)</a>
 </nav>
 
+
+<h2>Errors (for the diagnostics capture)</h2>
+<button id="err-fetch404" onclick="fetch('/api/orders/42?token=s3cr3t').then(r => log('fetch → ' + r.status))">Fetch a missing API</button>
+<button id="err-post" onclick="fetch('/api/orders', { method: 'POST', body: '{}' }).then(r => log('POST → ' + r.status))">POST (server says 501)</button>
+<button id="err-xhr" onclick="const x = new XMLHttpRequest(); x.open('DELETE', '/api/orders/41'); x.send(); log('XHR sent')">XHR DELETE</button>
+<button id="err-console" onclick="console.error('Order total mismatch', { expected: 10, got: 12 })">console.error</button>
+<button id="err-throw" onclick="setTimeout(() => { null.rows.push(1) })">Throw</button>
+<button id="err-reject" onclick="Promise.reject(new Error('save failed'))">Reject a promise</button>
+<button id="err-storm" onclick="for (let i = 0; i < 10000; i++) console.error('render loop', i % 2)">Error storm ×10000</button>
+<button id="err-format" onclick="console.error('Warning: Each child in a %s should have a unique %c\x22key\x22%c prop.%s', 'list', 'color:red', '', '\n    in li\n    in ul')">React-style warning</button>
+<button id="err-img" onclick="const i = new Image(); i.src = '/missing-logo.png'; document.body.appendChild(i)">Broken image</button>
+<script>
+  // Load-time failures: a request that 404s before Redoo injects.
+  fetch('/api/boot-config');
+</script>
+
 <div class="page active" id="page-home">
   <h2>Home</h2>
   <form onsubmit="event.preventDefault(); log('Searched: ' + document.getElementById('search').value)">
